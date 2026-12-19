@@ -99,6 +99,7 @@ object Prefs {
 
     // AI
     val aiEnabled = pref("ai_enabled", true)
+    val adaptiveKeys = pref("adaptive_keys", false) // experimental: keys drift toward where the user actually taps
     val aiSentenceFix = pref("ai_sentence_fix", false)
     val aiAutoApply = pref("ai_auto_apply", false)
     val aiPredictions = pref("ai_predictions", false)

@@ -1,5 +1,7 @@
 package com.vis.expressivekeyboard.ui
 
+import com.vis.expressivekeyboard.data.AdaptiveKeys
+
 import android.content.res.Configuration
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -478,6 +480,19 @@ class PopupState(
     val rows get() = (options.size + cols - 1) / cols
 }
 
+/** Adaptive layout: re-tile the letter rows from the learned offsets (keys resize, never overlap). */
+private fun adaptRects(base: List<KeyRect>): List<KeyRect> {
+    val lefts = FloatArray(base.size) { base[it].left }
+    val widths = FloatArray(base.size) { base[it].width }
+    val tops = FloatArray(base.size) { base[it].top }
+    val heights = FloatArray(base.size) { base[it].height }
+    AdaptiveKeys.retile(
+        IntArray(base.size) { base[it].row }, BooleanArray(base.size) { base[it].key.isLetter },
+        Array(base.size) { base[it].key.label }, lefts, widths, tops, heights,
+    )
+    return base.mapIndexed { i, r -> r.copy(left = lefts[i], width = widths[i], top = tops[i], height = heights[i]) }
+}
+
 private fun computeRects(rows: List<List<Key>>, width: Float, rowH: Float, hPad: Float, vPad: Float): Pair<List<KeyRect>, Float> {
     val maxUnits = rows.maxOf { r -> r.sumOf { it.width.toDouble() }.toFloat() }.coerceAtLeast(1f)
     val unit = (width - hPad * 2) / maxUnits
@@ -516,6 +531,8 @@ private const val SHIFT_LOCK_HOLD_MS = 1200L
 
 class TouchHandler(private val controller: KeyboardController, private val scope: CoroutineScope) {
     var rects: List<KeyRect> = emptyList()
+    /** Unadjusted rects: learning is measured against the original key positions. */
+    var baseRects: List<KeyRect> = emptyList()
     var pressed: List<MutableState<Boolean>> = emptyList()
     var rowH = 0f
     var vPad = 0f
@@ -530,8 +547,9 @@ class TouchHandler(private val controller: KeyboardController, private val scope
 
     private fun hit(p: Offset): KeyRect? {
         if (rects.isEmpty()) return null
-        val maxRow = rects.last().row
-        val row = ((p.y - vPad) / rowH).toInt().coerceIn(0, maxRow)
+        // rows can have different heights with the adaptive layout: pick the row whose band contains the touch
+        var row = rects.first().row
+        for (r in rects) if (p.y >= r.top) row = maxOf(row, r.row)
         var best: KeyRect? = null
         var bestD = Float.MAX_VALUE
         for (r in rects) {
@@ -625,6 +643,7 @@ class TouchHandler(private val controller: KeyboardController, private val scope
                 val k = o.key
                 if (k != null && k.key.type != KeyType.DELETE && k.key.type != KeyType.SHIFT) {
                     o.longJob?.cancel()
+                    recordTap(o, k)
                     controller.onKey(k.key)
                     o.consumed = true
                     press(k, false)
@@ -645,6 +664,7 @@ class TouchHandler(private val controller: KeyboardController, private val scope
                     delay(380)
                     t.repeated = true
                     controller.onDelete(false)
+                    AdaptiveKeys.onBreak()
                     delay(120)
                     var n = 0
                     while (true) {
@@ -766,6 +786,7 @@ class TouchHandler(private val controller: KeyboardController, private val scope
             return
         }
         if (t.swiping) {
+            AdaptiveKeys.onBreak()
             t.path += p
             val centers = rects.filter { it.key.isLetter }.associate { it.key.label[0] to it.center }
             val path = ArrayList(t.path)
@@ -780,14 +801,25 @@ class TouchHandler(private val controller: KeyboardController, private val scope
         }
         if (t.consumed) return
         if (t.spaceDrag) return
-        if (t.deleteDrag) { controller.deleteSwipeEnd(t.deleteWords > 0); return }
+        if (t.deleteDrag) { AdaptiveKeys.onBreak(); controller.deleteSwipeEnd(t.deleteWords > 0); return }
         val key = k?.key ?: return
         if (key.type == KeyType.DELETE) {
-            if (!t.repeated && t.start.x - p.x < unitW * 0.9f) controller.onDelete(false)
+            if (!t.repeated && t.start.x - p.x < unitW * 0.9f) { controller.onDelete(false); AdaptiveKeys.onDeleteChar() }
             return
         }
         if (key.type == KeyType.SHIFT) return
+        recordTap(t, k)
         controller.onKey(key)
+    }
+
+    private fun recordTap(t: Tracker, k: KeyRect) {
+        if (!AdaptiveKeys.enabled()) return
+        if (k.key.isLetter && controller.mode == Mode.ALPHA && controller.keyField == FieldKind.TEXT) {
+            val b = baseRects.getOrNull(k.index)?.takeIf { it.key == k.key } ?: k
+            AdaptiveKeys.onLetter(
+                AdaptiveKeys.Tap(k.key.label, b.row, b.center.x, b.center.y, t.start.x, t.start.y, b.width, b.height, System.currentTimeMillis()),
+            )
+        } else AdaptiveKeys.onBreak(commit = k.key.type == KeyType.SPACE || k.key.type == KeyType.ENTER || (k.key.type == KeyType.CHAR && !k.key.label.any { it.isLetterOrDigit() }))
     }
 
     fun cancelAll() {
@@ -815,7 +847,11 @@ fun KeysArea(controller: KeyboardController, rowH: Dp) {
         val rowPx = with(density) { rowH.toPx() }
         val hPad = with(density) { 1.dp.toPx() }
         val vPad = with(density) { 3.dp.toPx() }
-        val (rects, unit) = remember(rows, wPx, rowPx) { computeRects(rows, wPx, rowPx, hPad, vPad) }
+        val adaptive = Prefs.adaptiveKeys.value && controller.mode == Mode.ALPHA
+        val adaptVer = AdaptiveKeys.version.intValue
+        val (baseRects, unit) = remember(rows, wPx, rowPx) { computeRects(rows, wPx, rowPx, hPad, vPad) }
+        val rects = remember(baseRects, adaptive, adaptVer) { if (adaptive) adaptRects(baseRects) else baseRects }
+        handler.baseRects = baseRects
         val pressed = remember(rects) { List(rects.size) { mutableStateOf(false) } }
         handler.rects = rects
         handler.pressed = pressed

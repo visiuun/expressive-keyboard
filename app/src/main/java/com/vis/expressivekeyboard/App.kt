@@ -11,6 +11,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        com.vis.expressivekeyboard.data.AdaptiveKeys.init(this)
         ClipboardStore.init(this)
         Dictionary.loadAsync(this)
         EmojiData.loadAsync(this)

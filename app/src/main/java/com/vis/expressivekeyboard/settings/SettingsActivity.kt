@@ -732,6 +732,36 @@ internal fun ClipboardPage() {
 internal fun fmtSize(b: Long): String = if (b > 1_000_000_000) "%.1f GB".format(b / 1e9) else "${b / 1_000_000} MB"
 
 @Composable
+internal fun AdaptiveKeysGroup() {
+    val cs = MaterialTheme.colorScheme
+    val ak = com.vis.expressivekeyboard.data.AdaptiveKeys
+    ak.version.intValue
+    val on = Prefs.adaptiveKeys.value
+    val learned = ak.learnedKeys()
+    val fixes = ak.corrections()
+    SectionTitle("Experimental")
+    Group {
+        item {
+            SwitchRow(
+                "Adaptive key layout",
+                "Learns where you miss keys (when you delete a letter and retype a neighbour) and slowly moves each key's " +
+                    "target to where your finger really lands. Stays on this device.",
+                Prefs.adaptiveKeys,
+            )
+        }
+        if (on || learned > 0) item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (learned == 0) "Nothing learned yet. Just type normally." else "$fixes fixes learned across $learned keys",
+                    fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f),
+                )
+                if (learned > 0) TextButton(onClick = { ak.reset() }) { Text("Reset") }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun AiGroup() {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme

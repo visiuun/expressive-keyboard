@@ -411,7 +411,7 @@ fun settingsPages(onRequestMic: () -> Unit): List<PageDef> = listOf(
     PageDef("voice", "Voice typing", { VoiceEngine.activeModel()?.name ?: "Set up a voice model" },
         { Sym.Mic }, MaterialShapes.Cookie12Sided) { VoiceGroup(onRequestMic) },
     PageDef("ai", "AI writing", { com.vis.expressivekeyboard.ai.AiEngine.modelDisplayName() },
-        { Sym.AutoAwesome }, MaterialShapes.VerySunny) { AiGroup() },
+        { Sym.AutoAwesome }, MaterialShapes.VerySunny) { AiGroup(); AdaptiveKeysGroup() },
     PageDef("about", "Updates & about", {
         if (com.vis.expressivekeyboard.update.Updater.state.value == com.vis.expressivekeyboard.update.UpdateState.AVAILABLE) "Update available"
         else "Version ${com.vis.expressivekeyboard.BuildConfig.VERSION_NAME} · licenses"

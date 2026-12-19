@@ -67,6 +67,7 @@ Setup      1. Install ExpressiveKeyboard.apk and open it.
 | 🎤 and talk | Live text as you speak, punctuation added, final text when you pause |
 | Say "comma", "new line", "virgola", "a capo" | `,` and line breaks, in six languages |
 | Copy an image | It shows up in the clipboard panel and can be pasted into chat apps |
+| Keep typing `thw`, then fixing it to `the` | With **Adaptive key layout** on, **e** slowly grows toward where you actually press it |
 
 ## Install
 
@@ -129,6 +130,16 @@ You can also import any `.litertlm` model file.
 - **AI next-word prediction** (opt-in).
 - A faithfulness check rejects answers that don't match what you wrote, so a small model can't swap your text for something unrelated.
 
+#### Adaptive key layout (experimental, off by default)
+
+The keyboard reshapes itself around your typing. Turn it on under **AI writing → Experimental**.
+
+- **It learns from your fixes.** When you delete a letter and retype a neighbouring one (`thw` → `the`, or `qnd` → delete three → `and`), the keyboard notes where your finger landed when you meant that letter.
+- **Only real fixes count.** A fix is learned only when you finish the word, the word is in the dictionary and the version with the wrong letter isn't. Rewriting a word because you changed your mind teaches it nothing.
+- **Keys resize, they never overlap.** The border between two neighbouring letters moves toward where you really press, so one key grows and its neighbour shrinks (never below 60% of its width). If you keep missing up or down, the border between two letter rows moves the same way (up to 30% of a row). Every row stays edge to edge, and a tap always goes to the key you see under your finger.
+- **Slow and bounded.** Each fix moves things a little, so the layout stays familiar and one stray tap changes almost nothing.
+- **Private and resettable.** It's learned on your phone, kept separately for each layout (QWERTY, AZERTY...), and can be reset from the same page. It works without an AI model and on 32-bit phones.
+
 AI writing needs a 64-bit phone, because LiteRT-LM has no 32-bit build. Everything else works on 32-bit phones too.
 
 ### Clipboard
@@ -137,9 +148,11 @@ History with pinning, including images. Images are inserted through Android's ri
 
 ### Look and feel
 
-- 15 themes, including **Wallpaper** (Material You) and **Custom** (any color, eight palette styles).
+- 28 themes, including **Wallpaper** (Material You) and **Custom** (any color from 32 swatches or hue, saturation and brightness sliders, eight palette styles).
 - Light, dark or system, plus **OLED black**.
-- 24 Material 3 Expressive shapes for the Enter key. Rounded, pill or square space bar and function keys. Adjustable key roundness, label size, bold labels and key borders.
+- **Background image:** any photo behind the keys, with blur, darken, saturation and key opacity.
+- **Fonts:** Google Sans Flex in Flex, Chunky and Tall styles with sharp or rounded edges, OpenDyslexic for easier reading, plus System, Light, Serif, Mono and Script.
+- 24 Material 3 Expressive shapes for the Enter key. Rounded, pill or square space bar and function keys, or set them all at once with **Edges: Sharp / Rounded / Round**. Keys filled, outlined or borderless. Adjustable key roundness, label size and bold labels.
 - QWERTY, QWERTZ, AZERTY, Dvorak and Colemak. Optional number row, adjustable height, one-handed mode.
 - Spring animations, key pop-ups and accent grids on long-press, with optional sound and adjustable vibration.
 
@@ -198,7 +211,8 @@ app/src/main/java/com/vis/expressivekeyboard/
   engine/     dictionaries, multi-language model, gesture decoder, emoji search, learned words
   ai/         LiteRT-LM engine, prompts, model downloads, output checks
   voice/      sherpa-onnx recognizer, VAD, spoken punctuation
-  ui/         Compose keyboard, panels, themes, shapes
+  data/       settings, clipboard, recent images, adaptive key layout
+  ui/         Compose keyboard, panels, themes, shapes, fonts, background image
   settings/   settings app
   update/     GitHub release checker and installer
 app/src/main/assets/   word lists, word-pair tables, emoji data, Silero VAD
@@ -224,4 +238,5 @@ Created by [Visiuun](https://github.com/visiuun).
 - Emoji data from the [Unicode emoji test file](https://unicode.org/Public/emoji/).
 - Voice typing by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) with [Silero VAD](https://github.com/snakers4/silero-vad) (MIT). Models: NVIDIA Parakeet TDT 0.6B v3 (CC BY 4.0) and OpenAI Whisper (MIT), downloaded on demand.
 - AI writing by Google [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) (Apache-2.0). Models: Qwen3.5 (Apache-2.0), Gemma 4 (Apache-2.0), LFM2.5 (LFM Open License), downloaded on demand from [litert-community](https://huggingface.co/litert-community).
+- Fonts: [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex) and [OpenDyslexic](https://opendyslexic.org) (both SIL Open Font License 1.1).
 - Icons: [Material Symbols](https://fonts.google.com/icons) (Apache-2.0). UI: Jetpack Compose and Material 3 Expressive, colors by [MaterialKolor](https://github.com/jordond/MaterialKolor).
