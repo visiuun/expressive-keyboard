@@ -440,6 +440,8 @@ internal fun ThemeGallery() {
 private val SWATCHES = listOf(
     0xFF6750A4, 0xFF3D5AFE, 0xFF0061A4, 0xFF00838F, 0xFF00897B, 0xFF2E7D32, 0xFF7CB342, 0xFFC0CA33,
     0xFFFFB300, 0xFFFF6E40, 0xFFD32F2F, 0xFFC2185B, 0xFFE040FB, 0xFF8D6E63, 0xFF607D8B, 0xFF212121,
+    0xFF4FC3F7, 0xFF1DE9B6, 0xFF76FF03, 0xFFFFEA00, 0xFFFF5A36, 0xFFFF4081, 0xFF7C4DFF, 0xFF283593,
+    0xFF880E4F, 0xFF4E342E, 0xFF827717, 0xFF006064, 0xFFFFAB91, 0xFFB39DDB, 0xFFA5D6A7, 0xFF9E9E9E,
 ).map { it.toInt() }
 
 // --------------------------------------------------------------- sub-pages
@@ -474,7 +476,24 @@ internal fun ColorsPage() {
                 Slider(
                     value = hsv[0], valueRange = 0f..360f,
                     onValueChange = { h ->
-                        Prefs.customSeed.value = android.graphics.Color.HSVToColor(floatArrayOf(h, hsv[1].coerceAtLeast(0.45f), hsv[2].coerceAtLeast(0.55f)))
+                        Prefs.customSeed.value = android.graphics.Color.HSVToColor(floatArrayOf(h, Prefs.customSat.value.coerceAtLeast(0.05f), hsv[2].coerceAtLeast(0.55f)))
+                        Prefs.theme.value = "custom"
+                    },
+                )
+                Text("Saturation", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                Slider(
+                    value = hsv[1], valueRange = 0.05f..1f,
+                    onValueChange = { v ->
+                        Prefs.customSat.value = v
+                        Prefs.customSeed.value = android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], v, hsv[2].coerceAtLeast(0.55f)))
+                        Prefs.theme.value = "custom"
+                    },
+                )
+                Text("Brightness", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                Slider(
+                    value = hsv[2], valueRange = 0.15f..1f,
+                    onValueChange = { v ->
+                        Prefs.customSeed.value = android.graphics.Color.HSVToColor(floatArrayOf(hsv[0], hsv[1], v))
                         Prefs.theme.value = "custom"
                     },
                 )
@@ -488,6 +507,36 @@ internal fun ColorsPage() {
                     }
                 }
             }
+        }
+    }
+    BackgroundImageSection()
+}
+
+@Composable
+internal fun BackgroundImageSection() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            if (!com.vis.expressivekeyboard.ui.BgImage.import(ctx, uri)) android.widget.Toast.makeText(ctx, "Couldn't load that image", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    val has = Prefs.bgImage.value != 0
+    SectionTitle("Background image")
+    Group {
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { picker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.weight(1f)) {
+                    Text(if (has) "Change image" else "Choose image")
+                }
+                if (has) OutlinedButton(onClick = { com.vis.expressivekeyboard.ui.BgImage.clear(ctx) }) { Text("Remove") }
+            }
+        }
+        if (has) {
+            item { SliderRow("Blur", Prefs.bgBlur.value, 0f..1f, "${(Prefs.bgBlur.value * 100).toInt()}%") { Prefs.bgBlur.value = it } }
+            item { SliderRow("Darken", Prefs.bgDim.value, 0f..0.9f, "${(Prefs.bgDim.value * 100).toInt()}%") { Prefs.bgDim.value = it } }
+            item { SliderRow("Saturation", Prefs.bgSaturation.value, 0f..2f, "${(Prefs.bgSaturation.value * 100).toInt()}%") { Prefs.bgSaturation.value = it } }
+            item { SliderRow("Key opacity", Prefs.keyOpacity.value, 0f..1f, "${(Prefs.keyOpacity.value * 100).toInt()}%") { Prefs.keyOpacity.value = it } }
         }
     }
 }
@@ -528,11 +577,42 @@ internal fun KeysPage() {
             ChoiceRow("Shift, delete and ?123", listOf("Rounded", "Pill", "Square"), opts.indexOf(Prefs.funcShape.value).coerceAtLeast(0)) { Prefs.funcShape.value = opts[it] }
         }
         item { SliderRow("Letter key roundness", Prefs.roundness.value, 0.2f..2.0f, "${(Prefs.roundness.value * 100).toInt()}%") { Prefs.roundness.value = it } }
-        item { SwitchRow("Key borders", "Show keys as filled shapes", Prefs.keyBorders) }
+        item {
+            val sel = if (Prefs.keyBorders.value) 0 else if (Prefs.keyOutline.value) 1 else 2
+            ChoiceRow("Key style", listOf("Filled", "Outlined", "None"), sel) {
+                Prefs.keyBorders.value = it == 0
+                Prefs.keyOutline.value = it == 1
+            }
+        }
+        item {
+            val sharp = Prefs.roundness.value < 0.35f
+            ChoiceRow("Edges", listOf("Sharp", "Rounded", "Round"), if (sharp) 0 else if (Prefs.roundness.value < 1.4f) 1 else 2) {
+                Prefs.roundness.value = listOf(0.2f, 0.65555555f, 2.0f)[it]
+                Prefs.funcShape.value = listOf("square", "rounded", "pill")[it]
+                Prefs.spaceShape.value = listOf("square", "rounded", "pill")[it]
+            }
+        }
     }
     SectionTitle("Labels")
     Group {
         item { SliderRow("Label size", Prefs.labelSize.value, 0.8f..1.3f, "${(Prefs.labelSize.value * 100).toInt()}%") { Prefs.labelSize.value = it } }
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
+                Text("Font style", fontSize = 16.sp)
+                Spacer(Modifier.height(8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    com.vis.expressivekeyboard.ui.KEY_FONTS.forEach { (id, name) ->
+                        ToggleButton(checked = Prefs.keyFont.value == id, onCheckedChange = { Prefs.keyFont.value = id }) {
+                            Text(
+                                name, fontSize = 14.sp,
+                                fontFamily = com.vis.expressivekeyboard.ui.keyFontFamily(id),
+                                fontWeight = com.vis.expressivekeyboard.ui.keyFontWeight(id, true),
+                            )
+                        }
+                    }
+                }
+            }
+        }
         item { SwitchRow("Bold labels", pref = Prefs.boldLabels) }
         item { SwitchRow("Number hints on top row", pref = Prefs.showHints) }
         item { SwitchRow("Popup on key press", pref = Prefs.keyPopup) }

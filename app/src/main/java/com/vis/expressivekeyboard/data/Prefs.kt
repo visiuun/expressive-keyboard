@@ -55,6 +55,14 @@ object Prefs {
     val customStyle = pref("custom_style", "Vibrant")
     val labelSize = pref("label_size", 1.0f)
     val boldLabels = pref("bold_labels", true)
+    val keyFont = pref("key_font", "default") // default | chunky | tall | light | serif | mono | script
+    val keyOutline = pref("key_outline", false) // outlined keys (used with key_borders = false)
+    val customSat = pref("custom_sat", 0.7f)
+    val bgImage = pref("bg_image", 0) // 0 none, else version stamp of files/kb_bg.jpg
+    val bgBlur = pref("bg_blur", 0.3f)
+    val bgDim = pref("bg_dim", 0.35f)
+    val bgSaturation = pref("bg_saturation", 1.0f)
+    val keyOpacity = pref("key_opacity", 0.6f)
 
     // Typing
     val autoCap = pref("auto_cap", true)

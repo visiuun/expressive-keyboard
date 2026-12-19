@@ -13,6 +13,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -116,7 +117,7 @@ fun KeyboardRoot(controller: KeyboardController) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .background(kc.background)
+                .keyboardBackground(kc.background)
                 .imeBottomPadding(),
         ) {
             TopStrip(controller)
@@ -294,7 +295,7 @@ private fun SuggestionCell(item: StripItem, modifier: Modifier, onClick: () -> U
             }
             StripType.LITERAL -> Text("“${item.text}”", color = kc.stripText.copy(alpha = 0.8f), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             StripType.EMOJI -> Text(item.text, fontSize = 22.sp)
-            else -> Text(item.text, color = kc.stripText, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else -> Text(item.text, color = kc.stripText, fontSize = 17.sp, fontFamily = keyFontFamily(Prefs.keyFont.value), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -951,7 +952,8 @@ private fun KeyCap(controller: KeyboardController, r: KeyRect, pressedState: Mut
         slot
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(RoundedCornerShape(corner))
-            .background(color),
+            .background(color)
+            .then(if (kc.outline && !isAccent && !shiftActive) Modifier.border(1.5.dp, kc.outlineColor, RoundedCornerShape(corner)) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         KeyLabel(controller, key, fg, shiftState)
@@ -975,7 +977,8 @@ private fun KeyLabel(controller: KeyboardController, key: Key, fg: Color, shift:
             Text(
                 label, color = fg,
                 fontSize = (if (label.length > 1) 16f else if (key.isLetter) 22f else 20f).times(f).sp,
-                fontWeight = if (key.functional || Prefs.boldLabels.value) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = keyFontWeight(Prefs.keyFont.value, key.functional || Prefs.boldLabels.value),
+                fontFamily = keyFontFamily(Prefs.keyFont.value),
                 textAlign = TextAlign.Center,
             )
         }

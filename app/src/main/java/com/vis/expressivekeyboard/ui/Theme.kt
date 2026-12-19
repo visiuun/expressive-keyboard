@@ -38,6 +38,19 @@ object Themes {
         ThemeSpec("candy", "Candy", Color(0xFFE040FB), PaletteStyle.FruitSalad),
         ThemeSpec("rainbow", "Prism", Color(0xFF00BCD4), PaletteStyle.Rainbow),
         ThemeSpec("graphite", "Graphite", Color(0xFF607D8B), PaletteStyle.Monochrome),
+        ThemeSpec("sky", "Sky", Color(0xFF4FC3F7), PaletteStyle.TonalSpot),
+        ThemeSpec("teal", "Teal", Color(0xFF00695C), PaletteStyle.Expressive),
+        ThemeSpec("lime", "Lime", Color(0xFF76FF03), PaletteStyle.Vibrant),
+        ThemeSpec("amber", "Amber", Color(0xFFFFB300), PaletteStyle.Vibrant),
+        ThemeSpec("peach", "Peach", Color(0xFFFFAB91), PaletteStyle.TonalSpot),
+        ThemeSpec("coral", "Coral", Color(0xFFFF5A36), PaletteStyle.Expressive),
+        ThemeSpec("berry", "Berry", Color(0xFF880E4F), PaletteStyle.Vibrant),
+        ThemeSpec("grape", "Grape", Color(0xFF6A1B9A), PaletteStyle.Expressive),
+        ThemeSpec("indigo", "Indigo", Color(0xFF283593), PaletteStyle.TonalSpot),
+        ThemeSpec("cocoa", "Cocoa", Color(0xFF5D4037), PaletteStyle.TonalSpot),
+        ThemeSpec("olive", "Olive", Color(0xFF827717), PaletteStyle.Fidelity),
+        ThemeSpec("neon", "Neon", Color(0xFF00E676), PaletteStyle.FruitSalad),
+        ThemeSpec("stone", "Stone", Color(0xFF9E9E9E), PaletteStyle.Neutral),
     )
 
     fun byId(id: String) = all.firstOrNull { it.id == id } ?: all[2]
@@ -59,6 +72,9 @@ data class KeyColors(
     val stripText: Color,
     val trail: Color,
     val borders: Boolean,
+    val outline: Boolean = false,
+    val outlineColor: Color = Color.Transparent,
+    val hasImage: Boolean = false,
 )
 
 val LocalKeyColors = staticCompositionLocalOf<KeyColors> { error("no key colors") }
@@ -160,8 +176,38 @@ fun KeyboardTheme(content: @Composable () -> Unit) {
     val oled = Prefs.oled.value
     val scheme = rememberScheme(Prefs.theme.value, dark, oled)
     val borders = Prefs.keyBorders.value
-    val kc = remember(scheme, dark, oled, borders) { keyColors(scheme, dark, oled, borders) }
+    val outline = !borders && Prefs.keyOutline.value
+    val hasImage = Prefs.bgImage.value != 0
+    val op = Prefs.keyOpacity.value
+    val kc = remember(scheme, dark, oled, borders, outline, hasImage, op) {
+        val k = keyColors(scheme, dark, oled, borders)
+            .copy(outline = outline, outlineColor = scheme.onSurface.copy(alpha = 0.28f), hasImage = hasImage)
+        if (!hasImage) k else k.copy(
+            key = k.key.copy(alpha = k.key.alpha * op),
+            func = k.func.copy(alpha = k.func.alpha * op),
+            popup = k.popup.copy(alpha = 0.92f),
+        )
+    }
     MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive()) {
         CompositionLocalProvider(LocalKeyColors provides kc) { content() }
     }
+}
+
+val KEY_FONTS = listOf("default" to "Default", "chunky" to "Chunky", "tall" to "Tall", "light" to "Light", "serif" to "Serif", "mono" to "Mono", "script" to "Script")
+
+/** Font family + weight override for key labels and suggestions. */
+fun keyFontFamily(id: String): androidx.compose.ui.text.font.FontFamily = when (id) {
+    "tall" -> androidx.compose.ui.text.font.FontFamily(
+        androidx.compose.ui.text.font.Typeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL)),
+    )
+    "serif" -> androidx.compose.ui.text.font.FontFamily.Serif
+    "mono" -> androidx.compose.ui.text.font.FontFamily.Monospace
+    "script" -> androidx.compose.ui.text.font.FontFamily.Cursive
+    else -> androidx.compose.ui.text.font.FontFamily.SansSerif
+}
+
+fun keyFontWeight(id: String, bold: Boolean): androidx.compose.ui.text.font.FontWeight = when (id) {
+    "chunky" -> androidx.compose.ui.text.font.FontWeight.Black
+    "light" -> if (bold) androidx.compose.ui.text.font.FontWeight.Normal else androidx.compose.ui.text.font.FontWeight.Light
+    else -> if (bold) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal
 }
