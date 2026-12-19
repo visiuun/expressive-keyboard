@@ -978,7 +978,7 @@ private fun KeyLabel(controller: KeyboardController, key: Key, fg: Color, shift:
                 label, color = fg,
                 fontSize = (if (label.length > 1) 16f else if (key.isLetter) 22f else 20f).times(f).sp,
                 fontWeight = keyFontWeight(Prefs.keyFont.value, key.functional || Prefs.boldLabels.value),
-                fontFamily = keyFontFamily(Prefs.keyFont.value),
+                fontFamily = keyFontFamily(Prefs.keyFont.value, key.functional || Prefs.boldLabels.value),
                 textAlign = TextAlign.Center,
             )
         }

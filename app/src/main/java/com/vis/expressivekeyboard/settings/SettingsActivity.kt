@@ -613,6 +613,9 @@ internal fun KeysPage() {
                 }
             }
         }
+        if (com.vis.expressivekeyboard.ui.isFlexFont(Prefs.keyFont.value)) item {
+            ChoiceRow("Font edges", listOf("Sharp", "Rounded"), if (Prefs.fontRound.value) 1 else 0) { Prefs.fontRound.value = it == 1 }
+        }
         item { SwitchRow("Bold labels", pref = Prefs.boldLabels) }
         item { SwitchRow("Number hints on top row", pref = Prefs.showHints) }
         item { SwitchRow("Popup on key press", pref = Prefs.keyPopup) }
@@ -951,6 +954,7 @@ internal fun AboutGroup() {
                 Text(
                     "Built with Jetpack Compose and Material 3 Expressive. Word prediction uses on-device statistical models " +
                         "(frequency lists from OpenSubtitles via hermitdave/FrequencyWords, CC-BY-SA 4.0; word pairs from Tatoeba, CC-BY 2.0 FR). " +
+                        "Google Sans Flex and OpenDyslexic fonts: SIL Open Font License 1.1. " +
                         "AI writing runs locally with Google LiteRT-LM (Qwen3.5 Apache-2.0, Gemma 4 Apache-2.0, LFM2.5 LFM Open License). " +
                         "Voice typing runs locally with sherpa-onnx (Parakeet TDT v3 CC-BY-4.0, Whisper MIT). Nothing you type or say leaves your device; " +
                         "the only network requests are model downloads you start and the update check against GitHub.",

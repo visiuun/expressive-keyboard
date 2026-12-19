@@ -193,21 +193,54 @@ fun KeyboardTheme(content: @Composable () -> Unit) {
     }
 }
 
-val KEY_FONTS = listOf("default" to "Default", "chunky" to "Chunky", "tall" to "Tall", "light" to "Light", "serif" to "Serif", "mono" to "Mono", "script" to "Script")
+val KEY_FONTS = listOf(
+    "flex" to "Flex", "chunky" to "Chunky", "tall" to "Tall", "default" to "System",
+    "dyslexic" to "Dyslexic", "light" to "Light", "serif" to "Serif", "mono" to "Mono", "script" to "Script",
+)
 
-/** Font family + weight override for key labels and suggestions. */
-fun keyFontFamily(id: String): androidx.compose.ui.text.font.FontFamily = when (id) {
-    "tall" -> androidx.compose.ui.text.font.FontFamily(
-        androidx.compose.ui.text.font.Typeface(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL)),
+private val dyslexicFamily by lazy {
+    androidx.compose.ui.text.font.FontFamily(
+        androidx.compose.ui.text.font.Font(com.vis.expressivekeyboard.R.font.opendyslexic_regular, androidx.compose.ui.text.font.FontWeight.Normal),
+        androidx.compose.ui.text.font.Font(com.vis.expressivekeyboard.R.font.opendyslexic_bold, androidx.compose.ui.text.font.FontWeight.Bold),
     )
-    "serif" -> androidx.compose.ui.text.font.FontFamily.Serif
-    "mono" -> androidx.compose.ui.text.font.FontFamily.Monospace
-    "script" -> androidx.compose.ui.text.font.FontFamily.Cursive
+}
+
+/** Google Sans Flex styles (variable font: weight, width, roundness). */
+fun isFlexFont(id: String) = id == "flex" || id == "chunky" || id == "tall"
+
+private val flexCache = HashMap<String, androidx.compose.ui.text.font.FontFamily>()
+
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun flexFamily(id: String, round: Boolean, bold: Boolean): androidx.compose.ui.text.font.FontFamily =
+    flexCache.getOrPut("$id/$round/$bold") {
+        val wght = when (id) { "chunky" -> 900; "tall" -> if (bold) 650 else 500; else -> if (bold) 650 else 420 }
+        val wdth = when (id) { "chunky" -> 125f; "tall" -> 25f; else -> 100f }
+        val w = androidx.compose.ui.text.font.FontWeight(wght)
+        androidx.compose.ui.text.font.FontFamily(
+            androidx.compose.ui.text.font.Font(
+                com.vis.expressivekeyboard.R.font.google_sans_flex, weight = w,
+                variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(
+                    androidx.compose.ui.text.font.FontVariation.weight(wght),
+                    androidx.compose.ui.text.font.FontVariation.width(wdth),
+                    androidx.compose.ui.text.font.FontVariation.Setting("ROND", if (round) 100f else 0f),
+                ),
+            ),
+        )
+    }
+
+/** Font family for key labels and suggestions. */
+fun keyFontFamily(id: String, bold: Boolean = true): androidx.compose.ui.text.font.FontFamily = when {
+    isFlexFont(id) -> flexFamily(id, com.vis.expressivekeyboard.data.Prefs.fontRound.value, bold)
+    id == "dyslexic" -> dyslexicFamily
+    id == "serif" -> androidx.compose.ui.text.font.FontFamily.Serif
+    id == "mono" -> androidx.compose.ui.text.font.FontFamily.Monospace
+    id == "script" -> androidx.compose.ui.text.font.FontFamily.Cursive
     else -> androidx.compose.ui.text.font.FontFamily.SansSerif
 }
 
 fun keyFontWeight(id: String, bold: Boolean): androidx.compose.ui.text.font.FontWeight = when (id) {
-    "chunky" -> androidx.compose.ui.text.font.FontWeight.Black
+    "chunky" -> androidx.compose.ui.text.font.FontWeight(900)
+    "flex", "tall" -> androidx.compose.ui.text.font.FontWeight(if (bold) 650 else if (id == "tall") 500 else 420)
     "light" -> if (bold) androidx.compose.ui.text.font.FontWeight.Normal else androidx.compose.ui.text.font.FontWeight.Light
     else -> if (bold) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal
 }

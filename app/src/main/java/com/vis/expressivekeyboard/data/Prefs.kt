@@ -55,7 +55,8 @@ object Prefs {
     val customStyle = pref("custom_style", "Vibrant")
     val labelSize = pref("label_size", 1.0f)
     val boldLabels = pref("bold_labels", true)
-    val keyFont = pref("key_font", "default") // default | chunky | tall | light | serif | mono | script
+    val keyFont = pref("key_font", "flex") // flex | chunky | tall (Google Sans Flex) | default | light | serif | mono | script
+    val fontRound = pref("font_round", true) // Google Sans Flex roundness: sharp or rounded
     val keyOutline = pref("key_outline", false) // outlined keys (used with key_borders = false)
     val customSat = pref("custom_sat", 0.7f)
     val bgImage = pref("bg_image", 0) // 0 none, else version stamp of files/kb_bg.jpg
