@@ -595,8 +595,8 @@ class TouchHandler(private val controller: KeyboardController, private val scope
     }
 
     /**
-     * Gboard-style accent grid: compact (max 5 per row), centred on the key, and the default choice
-     * (the key's hint) sits directly above the finger in the bottom row. Empty grid cells are "".
+     * Gboard-style accent grid: compact (max 5 per row), centred on the key, and the first option
+     * sits directly above the finger in the bottom row. Empty grid cells are "".
      */
     private fun showPopup(t: Tracker, k: KeyRect, opts: List<String>) {
         val n = opts.size

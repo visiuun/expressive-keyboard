@@ -444,13 +444,7 @@ class KeyboardController(private val ime: ExpressiveIME) {
 
     // ------------------------------------------------------------------ key handling
 
-    fun labelFor(key: Key): String {
-        if (!key.isLetter) return key.label
-        return when (shift) {
-            Shift.OFF -> key.label
-            else -> key.label.uppercase()
-        }
-    }
+    fun labelFor(key: Key): String = Layouts.labelFor(key, shift != Shift.OFF)
 
     private fun inSymbols() = mode == Mode.SYMBOLS || mode == Mode.SYMBOLS2
     private fun letterMode() = if (searchingEmoji) Mode.ALPHA else baseMode
@@ -466,7 +460,10 @@ class KeyboardController(private val ime: ExpressiveIME) {
     /** [tap]: where the finger touched, for a letter key. */
     fun onKey(key: Key, tap: Tap? = null) {
         when (key.type) {
-            KeyType.CHAR -> { onText(labelFor(key).let { if (key.isLetter) it else key.output }, tap); if (inSymbols()) symbolTyped = true }
+            KeyType.CHAR -> {
+                onText(Layouts.outputFor(key, shift != Shift.OFF), tap)
+                if (inSymbols()) symbolTyped = true
+            }
             KeyType.SPACE -> { onSpace(); leaveSymbolsIfTyped() }
             KeyType.ENTER -> { onEnter(); leaveSymbolsIfTyped() }
             KeyType.DELETE -> {}

@@ -156,6 +156,7 @@ History with pinning, including images. Images are inserted through Android's ri
 - **Fonts:** Google Sans Flex in Flex, Chunky and Tall styles with sharp or rounded edges, OpenDyslexic for easier reading, plus System, Light, Serif, Mono and Script.
 - 24 Material 3 Expressive shapes for the Enter key. Rounded, pill or square space bar and function keys, or set them all at once with **Edges: Sharp / Rounded / Round**. Keys filled, outlined or borderless. Adjustable key roundness, label size and bold labels.
 - QWERTY, QWERTZ, AZERTY, Dvorak and Colemak. Optional number row, adjustable height, one-handed mode.
+- AZERTY follows the French FUTO Keyboard and HeliBoard conventions: French accents first, an apostrophe at the end of the third row (`Shift` gives `?`), and long-press numbers A→1 through P→0 after the accents, even when the number row is on.
 - Spring animations, key pop-ups and accent grids on long-press, with optional sound and adjustable vibration.
 
 ## Privacy

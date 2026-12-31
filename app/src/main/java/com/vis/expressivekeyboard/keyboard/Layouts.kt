@@ -11,6 +11,8 @@ data class Key(
     val hint: String? = null,
     /** Function-styled key (tinted container) even though it outputs text. */
     val functional: Boolean = false,
+    /** Label and output while Shift is active, when they differ from the unshifted key. */
+    val shifted: String? = null,
 ) {
     val isLetter get() = type == KeyType.CHAR && label.length == 1 && label[0].isLetter()
 }
@@ -44,6 +46,18 @@ object Layouts {
         'n' to "ñ", 'o' to "óôöòœøōõ", 's' to "ß", 'u' to "úûüùū",
     )
 
+    // French priority for AZERTY, as on FUTO Keyboard and HeliBoard; usual extras remain available.
+    private val FRENCH_ALTERNATES = mapOf(
+        'a' to "àâæ", 'c' to "ç", 'e' to "éèêë", 'i' to "îï",
+        'o' to "ôœ", 'u' to "ùûü", 'y' to "ÿ",
+    )
+
+    private fun alternatesFor(layout: String, c: Char): List<String> {
+        val usual = ALTERNATES[c].orEmpty()
+        val local = if (layout == "azerty") FRENCH_ALTERNATES[c].orEmpty() else ""
+        return (local + usual).toList().distinct().map { it.toString() }
+    }
+
     private val SYMBOL_POPUPS = mapOf(
         "1" to listOf("¹", "½", "⅓", "¼", "⅛"), "2" to listOf("²", "⅔"), "3" to listOf("³", "¾", "⅜"),
         "4" to listOf("⁴"), "5" to listOf("⅝"), "7" to listOf("⅞"), "0" to listOf("ⁿ", "∅"),
@@ -60,12 +74,37 @@ object Layouts {
     private fun ch(c: String, w: Float = 1f, popup: List<String>? = null, hint: String? = null) =
         Key(KeyType.CHAR, c, c, w, popup ?: SYMBOL_POPUPS[c] ?: emptyList(), hint)
 
-    private fun letterRow(s: String, withHints: Boolean, firstRow: Boolean): List<Key> = s.mapIndexed { i, c ->
+    private fun letterRow(layout: String, s: String, withHints: Boolean, firstRow: Boolean): List<Key> = s.mapIndexed { i, c ->
         val hint = if (firstRow && withHints && i < 10) DIGITS[i].toString() else null
-        val alts = ALTERNATES[c]?.map { it.toString() } ?: emptyList()
-        val popup = (listOfNotNull(hint) + alts)
+        val digit = if (firstRow && i < 10 && (withHints || layout == "azerty")) DIGITS[i].toString() else null
+        val alts = alternatesFor(layout, c)
+        val popup = if (layout == "azerty") {
+            (alts + listOfNotNull(digit)).distinct()
+        } else {
+            listOfNotNull(hint) + alts
+        }
         Key(KeyType.CHAR, c.toString(), c.toString(), 1f, popup, hint)
     }
+
+    fun labelFor(key: Key, shiftActive: Boolean): String {
+        if (shiftActive) {
+            key.shifted?.let { return it }
+            if (key.isLetter) return key.label.uppercase()
+        }
+        return key.label
+    }
+
+    fun outputFor(key: Key, shiftActive: Boolean): String {
+        if (key.isLetter) return labelFor(key, shiftActive)
+        if (shiftActive) key.shifted?.let { return it }
+        return key.output
+    }
+
+    private fun azertyApostrophe() = Key(
+        KeyType.CHAR, "'", "'", 1f,
+        popup = listOf("‘", "’", "“", "”", "«", "»"),
+        shifted = "?",
+    )
 
     fun bottomRow(mode: Mode, field: FieldKind): List<Key> {
         val modeKey = when (mode) {
@@ -151,10 +190,11 @@ object Layouts {
         val r = rowsFor[layout] ?: rowsFor.getValue("qwerty")
         val out = ArrayList<List<Key>>()
         if (numberRow) out += DIGITS.map { ch(it.toString()) }
-        out += letterRow(r[0], hints && !numberRow, true)
-        out += letterRow(r[1], false, false)
+        out += letterRow(layout, r[0], hints && !numberRow, true)
+        out += letterRow(layout, r[1], false, false)
         val third = ArrayList<Key>()
-        val thirdLetters = letterRow(r[2], false, false)
+        val thirdLetters = letterRow(layout, r[2], false, false).toMutableList()
+        if (layout == "azerty") thirdLetters += azertyApostrophe()
         val sideW = ((10f - thirdLetters.size) / 2f).coerceIn(1f, 1.5f)
         third += Key(KeyType.SHIFT, "shift", width = sideW)
         third += thirdLetters
