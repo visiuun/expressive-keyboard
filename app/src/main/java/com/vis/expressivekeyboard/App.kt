@@ -11,6 +11,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        com.vis.expressivekeyboard.data.Tr.init(this)
         com.vis.expressivekeyboard.data.AdaptiveKeys.init(this)
         ClipboardStore.init(this)
         Dictionary.loadAsync(this)
@@ -18,5 +19,10 @@ class App : Application() {
         AiEngine.init(this)
         com.vis.expressivekeyboard.voice.VoiceEngine.init(this)
         com.vis.expressivekeyboard.update.Updater.init(this)
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        com.vis.expressivekeyboard.data.Tr.refresh()
     }
 }

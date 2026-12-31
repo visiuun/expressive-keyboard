@@ -43,6 +43,8 @@ object Prefs {
     val numberRow = pref("number_row", false)
     val keyPopup = pref("key_popup", true)
     val layout = pref("layout", "qwerty")
+    val toolbar = pref("toolbar", Tool.DEFAULT) // the buttons shown, in order
+    val appLanguage = pref("app_language", "") // language tag, empty = the phone's
     val oneHanded = pref("one_handed", 0) // 0 off, 1 left, 2 right
     val showHints = pref("show_hints", true)
     val roundness = pref("roundness", 0.65555555f)
@@ -82,6 +84,7 @@ object Prefs {
     val suggestions = pref("suggestions", true)
     val autocorrect = pref("autocorrect", true)
     val autoSpace = pref("auto_space", true)
+    val smartPunct = pref("smart_punct", false)
     val blockOffensive = pref("block_offensive", true)
     val learnWords = pref("learn_words", true)
     val clipboardHistory = pref("clipboard_history", true)
@@ -96,6 +99,7 @@ object Prefs {
     val voiceSpokenPunct = pref("voice_spoken_punct", true)
     val voiceThreads = pref("voice_threads", 0) // 0 = auto
     val voicePreload = pref("voice_preload", true)
+    val voiceApp = pref("voice_app", "") // input method id of another voice typing app, empty = built in
 
     // AI
     val aiEnabled = pref("ai_enabled", true)

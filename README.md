@@ -93,6 +93,10 @@ Corrections use a typo model that knows which keys are next to each other, plus 
 
 It also learns from the words you correct. Fix a typo once and your version shows up in the strip; fix it the same way again and it becomes the autocorrection. If autocorrect picks the wrong word and you keep changing it, it uses yours instead, or leaves the word alone if that's what you want. Typos you go back and fix aren't kept as learned words. Real dictionary words are never replaced, and it all follows you if your habits change. Turn it off with **Learn new words**.
 
+Long words stay readable: each suggestion gets the room it needs, and a word that still doesn't fit gets smaller first and is only then shortened in the middle.
+
+**Automatic spacing around punctuation** (off by default, under **Text correction**) adds a space after `. , ! ? ; :` and removes the one before. When you write French it puts the usual space before `! ? ; :` instead.
+
 ### Emoji
 
 Type a word and a matching emoji appears in the middle of the strip, the way you'd expect from a stock keyboard. About a hundred common words have a hand-picked emoji (`cry` → 😭, `lol` → 😂, `dead` → 💀). Others are found by emoji name, including inflections (`laugh` → `laughing`). Tapping the emoji replaces the word.
@@ -101,7 +105,9 @@ The emoji panel has categories, recents and skin tones (long-press an emoji).
 
 ### Languages
 
-Turn on up to three of English, Italiano, Español, Français, Deutsch and Português under **Languages**. Suggestions, autocorrect, glide typing and predictions merge every active language. Each one is weighted by how much you use it and by the language of the sentence you're typing. A word that's valid in any active language is never autocorrected.
+Turn on up to three of English, Italiano, Español, Français, Deutsch and Português under **Languages**. Suggestions, autocorrect, glide typing and predictions merge every active language. Each one is weighted by how much you use it and by the language of the sentence you're typing. A word that's valid in any active language is never autocorrected. The letter layout (AZERTY, QWERTZ...) can be picked on the same page.
+
+The app and the keyboard themselves are in English and French. They follow your phone, or pick one under **App language**.
 
 ### Voice typing
 
@@ -114,6 +120,8 @@ Fully offline, powered by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). 
 | Whisper Tiny | 103 MB | Fastest, lower accuracy |
 
 Text appears live while you speak and is finalized when you pause. Automatic punctuation and spoken punctuation ("comma", "period", "question mark", "new line", or "virgola", "punto", "a capo" and their Spanish, French, German and Portuguese equivalents) can each be turned off.
+
+Already using another voice typing app, such as [FUTO Voice Input](https://voiceinput.futo.org)? Turn it on in Android's keyboard settings, then pick it at the top of the **Voice typing** page. The microphone key opens it, and no model has to be downloaded here. What you say is then handled by that app, under its own privacy rules.
 
 ### AI writing
 
@@ -156,6 +164,7 @@ History with pinning, including images. Images are inserted through Android's ri
 - **Fonts:** Google Sans Flex in Flex, Chunky and Tall styles with sharp or rounded edges, OpenDyslexic for easier reading, plus System, Light, Serif, Mono and Script.
 - 24 Material 3 Expressive shapes for the Enter key. Rounded, pill or square space bar and function keys, or set them all at once with **Edges: Sharp / Rounded / Round**. Keys filled, outlined or borderless. Adjustable key roundness, label size and bold labels.
 - QWERTY, QWERTZ, AZERTY, Dvorak and Colemak. Optional number row, adjustable height, one-handed mode.
+- **Toolbar:** choose which buttons it shows and in what order.
 - AZERTY follows the French FUTO Keyboard and HeliBoard conventions: French accents first, an apostrophe at the end of the third row (`Shift` gives `?`), and long-press numbers A→1 through P→0 after the accents, even when the number row is on.
 - Spring animations, key pop-ups and accent grids on long-press, with optional sound and adjustable vibration.
 
@@ -205,6 +214,10 @@ keyPassword=...
 ```
 
 Without it, release builds are signed with the debug key. They install fine, but they can't update the official APKs (Android requires the same signature). `tools\release.ps1` builds signed APKs, names them for the in-app updater and publishes a GitHub release with the [GitHub CLI](https://cli.github.com).
+
+### Translations
+
+Every text is in [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml). To add a language, copy that file to `values-xx/strings.xml` (`xx` is the language code) and translate it. It shows up under **App language** by itself, and anything left out stays in English. Corrections to the French one are welcome too. If you'd like a language and don't want to do that, open an issue and ask for it.
 
 ### Project layout
 

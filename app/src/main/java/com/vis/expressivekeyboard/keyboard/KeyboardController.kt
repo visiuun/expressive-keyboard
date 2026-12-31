@@ -1,5 +1,7 @@
 package com.vis.expressivekeyboard.keyboard
 
+import com.vis.expressivekeyboard.data.tr
+import com.vis.expressivekeyboard.R
 import android.content.Context
 import android.content.Intent
 import android.media.AudioManager
@@ -26,7 +28,9 @@ import com.vis.expressivekeyboard.engine.CorrectionTracker
 import com.vis.expressivekeyboard.engine.Ctx
 import com.vis.expressivekeyboard.engine.Dictionary
 import com.vis.expressivekeyboard.engine.EmojiData
+import com.vis.expressivekeyboard.engine.SmartPunct
 import com.vis.expressivekeyboard.engine.SuggestResult
+import com.vis.expressivekeyboard.voice.VoiceApps
 import com.vis.expressivekeyboard.engine.Tap
 import com.vis.expressivekeyboard.engine.TextWindow
 import com.vis.expressivekeyboard.engine.UserDictionary
@@ -101,6 +105,8 @@ class KeyboardController(private val ime: ExpressiveIME) {
     private var resync = false
     private val recentCursors = ArrayDeque<Int>()
     private var lastAutoSpace = false
+    /** [lastAutoSpace] came after a punctuation mark: typing a space there doesn't add a second one. */
+    private var punctSpace = false
     private var lastSpaceTime = 0L
     // Gboard/LatinIME shift model: pressing shift turns OFF into one-shot shift; releasing a plain tap
     // turns an already shifted (or caps-locked) keyboard off; a second tap within the double-tap timeout
@@ -192,7 +198,7 @@ class KeyboardController(private val ime: ExpressiveIME) {
         visibleTick++
         checkRecentShot()
         if (Prefs.aiEnabled.value && (Prefs.aiSentenceFix.value || Prefs.aiPredictions.value)) AiEngine.preload()
-        if (Prefs.voicePreload.value && com.vis.expressivekeyboard.voice.VoiceEngine.hasPermission()) com.vis.expressivekeyboard.voice.VoiceEngine.preload()
+        if (Prefs.voicePreload.value && Prefs.voiceApp.value.isEmpty() && com.vis.expressivekeyboard.voice.VoiceEngine.hasPermission()) com.vis.expressivekeyboard.voice.VoiceEngine.preload()
     }
 
     fun onFinishInputView() {
@@ -490,6 +496,12 @@ class KeyboardController(private val ime: ExpressiveIME) {
 
     fun openPanel(p: Panel) {
         if (p == Panel.EMOJI) emojiQuery = ""
+        if (p == Panel.VOICE && panel != Panel.VOICE) VoiceApps.picked(ime)?.let {
+            finishComposingQuietly()
+            panel = Panel.KEYS
+            VoiceApps.open(ime, it)
+            return
+        }
         if (p == Panel.VOICE) { if (panel == Panel.VOICE) { stopVoice(); panel = Panel.KEYS } else startVoice(); return }
         if (panel == Panel.VOICE) stopVoice()
         if (p != Panel.KEYS) finishComposingQuietly()
@@ -757,19 +769,32 @@ class KeyboardController(private val ime: ExpressiveIME) {
         val conn = ic ?: return
         val isPunct = sep.length == 1 && sep[0] in ".,!?;:)]}\"'…"
         val spaceAfter = sep.length == 1 && sep[0] in ".,!?;:…"
+        val autoSpaced = lastAutoSpace
         conn.beginBatchEdit()
         var correction: Correction? = null
         var swapped = false
-        if (composing.isNotEmpty()) {
+        val hadNoWord = composing.isEmpty()
+        if (!hadNoWord) {
             val typed = composing.toString()
             val final = commitWord(autocorrect = isPunct && sep != "'" && sep != "\"")
             if (final != typed) correction = Correction(typed, final, sep)
-        } else if (lastAutoSpace && isPunct && sep != "\"" && sep != "'") {
-            if (textBefore(1) == " ") { deleteBefore(1); swapped = true }
         }
-        commit(sep)
+        val smart = if (spaceAfter && Prefs.smartPunct.value && field == FieldKind.TEXT) {
+            SmartPunct.edit(textBefore(80), conn.getTextAfterCursor(1, 0)?.firstOrNull(), sep, writingFrench(), autoSpaced)
+        } else null
         lastAutoSpace = false
-        if (swapped && spaceAfter) { commit(" "); lastAutoSpace = true }
+        if (smart != null) {
+            if (smart.removeSpace) deleteBefore(1)
+            commit(smart.text)
+            correction = correction?.copy(sep = smart.text)
+            swapped = smart.text.endsWith(" ")
+            lastAutoSpace = swapped
+        } else {
+            if (hadNoWord && autoSpaced && isPunct && sep != "\"" && sep != "'" && textBefore(1) == " ") { deleteBefore(1); swapped = true }
+            commit(sep)
+            if (swapped && spaceAfter) { commit(" "); lastAutoSpace = true }
+        }
+        punctSpace = lastAutoSpace
         conn.endBatchEdit()
         wordFinished()
         lastCorrection = correction
@@ -778,6 +803,20 @@ class KeyboardController(private val ime: ExpressiveIME) {
         refreshSuggestions()
         if (swapped && sep in listOf(".", "!", "?")) maybeAutoFixSentence()
     }
+
+    /** Is the text here French? Decides the space before ! ? ; : when several languages are on. */
+    private fun writingFrench(): Boolean {
+        val active = Dictionary.activeCodes()
+        if ("fr" !in active) return false
+        if (active.size == 1) return true
+        val sentence = textBefore(160).trimEnd().trimEnd('.', '!', '?', '…').takeLastWhile { it !in ".!?…\n" }
+        Dictionary.leaningLanguage(sentence)?.let { return it == "fr" }
+        return active.maxByOrNull { com.vis.expressivekeyboard.engine.LangStats.share(it) } == "fr"
+    }
+
+    /** Removes the space the keyboard put after a punctuation mark, if it's still right before the cursor. */
+    private fun dropPunctSpace(): Boolean =
+        (composing.isEmpty() && lastAutoSpace && punctSpace && textBefore(1) == " ").also { if (it) deleteBefore(1) }
 
     /** Commits the composing word, applying autocorrect if requested. Returns the committed text. */
     private fun commitWord(autocorrect: Boolean): String {
@@ -812,6 +851,12 @@ class KeyboardController(private val ime: ExpressiveIME) {
         if (searchingEmoji) { if (emojiQuery.isNotEmpty() && !emojiQuery.endsWith(" ")) searchType(" "); return }
         val conn = ic ?: return
         val now = System.currentTimeMillis()
+        if (composing.isEmpty() && lastAutoSpace && punctSpace && selStart == selEnd && textBefore(1) == " ") {
+            // the space is already there
+            lastAutoSpace = false
+            lastSpaceTime = 0
+            return
+        }
         beforeInsert()
         conn.beginBatchEdit()
         var correction: Correction? = null
@@ -848,6 +893,7 @@ class KeyboardController(private val ime: ExpressiveIME) {
         if (composing.isNotEmpty()) {
             conn.beginBatchEdit(); commitWord(autocorrect = true); conn.endBatchEdit()
         }
+        dropPunctSpace()
         wordFinished() // before the action: a sent message is gone
         if (!enterIsNewline) endEpisode()
         lastCorrection = null
@@ -1078,7 +1124,7 @@ class KeyboardController(private val ime: ExpressiveIME) {
             }
         }
         val addSpace = Prefs.autoSpace.value && field == FieldKind.TEXT && !item.text.endsWith(APOS)
-        if (addSpace) { commit(" "); lastAutoSpace = true }
+        if (addSpace) { commit(" "); lastAutoSpace = true; punctSpace = false }
         conn.endBatchEdit()
         wordFinished()
         composingFromGesture = false
@@ -1264,7 +1310,7 @@ class KeyboardController(private val ime: ExpressiveIME) {
         Thread {
             val imported = ClipboardStore.importImage(uri, mime)
             android.os.Handler(ime.mainLooper).post {
-                if (imported == null) { android.widget.Toast.makeText(ime, "Could not read that image", android.widget.Toast.LENGTH_SHORT).show(); return@post }
+                if (imported == null) { android.widget.Toast.makeText(ime, tr(R.string.image_unreadable), android.widget.Toast.LENGTH_SHORT).show(); return@post }
                 ClipboardStore.addImageItem(imported)
                 pasteClip(imported)
             }
@@ -1292,17 +1338,17 @@ class KeyboardController(private val ime: ExpressiveIME) {
         if (!ok) {
             // the field doesn't take rich content: put the image on the system clipboard so a long-press "Paste" works
             copyImageToSystemClipboard(uri, mime)
-            android.widget.Toast.makeText(ime, "Image copied. Long-press the text field and choose Paste", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(ime, tr(R.string.image_copied), android.widget.Toast.LENGTH_LONG).show()
             ClipboardStore.freshClip.value = null
             return
         }
         finishComposingQuietly()
         val info = androidx.core.view.inputmethod.InputContentInfoCompat(
-            uri, android.content.ClipDescription("Clipboard image", arrayOf(mime)), null,
+            uri, android.content.ClipDescription(tr(R.string.clip_image), arrayOf(mime)), null,
         )
         val flags = if (Build.VERSION.SDK_INT >= 25) androidx.core.view.inputmethod.InputConnectionCompat.INPUT_CONTENT_GRANT_READ_URI_PERMISSION else 0
         val sent = androidx.core.view.inputmethod.InputConnectionCompat.commitContent(conn, ei, info, flags, null)
-        if (!sent) android.widget.Toast.makeText(ime, "Couldn't insert the image", android.widget.Toast.LENGTH_SHORT).show()
+        if (!sent) android.widget.Toast.makeText(ime, tr(R.string.image_insert_failed), android.widget.Toast.LENGTH_SHORT).show()
         ClipboardStore.freshClip.value = null
     }
 
@@ -1449,13 +1495,13 @@ class KeyboardController(private val ime: ExpressiveIME) {
 
     fun runAiTask(task: AiTask) {
         if (!AiEngine.hasModel()) {
-            aiPanel = AiPanelState(error = if (AiEngine.supported) "No AI model installed. Download one in Settings → AI."
-                else "AI writing needs a 64-bit device. Everything else works as usual.")
+            aiPanel = AiPanelState(error = if (AiEngine.supported) tr(R.string.ai_none_go)
+                else tr(R.string.ai_64_only))
             return
         }
         val target = aiTarget()
         if (target == null) {
-            aiPanel = AiPanelState(error = "Type something first: the AI works on the current sentence, the selection or the whole text.")
+            aiPanel = AiPanelState(error = tr(R.string.ai_type_first))
             return
         }
         val (text, abs) = target
@@ -1463,7 +1509,7 @@ class KeyboardController(private val ime: ExpressiveIME) {
         aiJob?.cancel()
         aiJob = scope.launch {
             val r = AiEngine.process(text, task)
-            aiPanel = if (r == null) aiPanel.copy(busy = false, error = AiEngine.message.value.ifEmpty { "The model returned nothing useful. Try again." })
+            aiPanel = if (r == null) aiPanel.copy(busy = false, error = AiEngine.message.value.ifEmpty { tr(R.string.ai_nothing) })
             else aiPanel.copy(busy = false, result = r)
         }
     }
@@ -1475,7 +1521,7 @@ class KeyboardController(private val ime: ExpressiveIME) {
             aiPanel = AiPanelState()
             panel = Panel.KEYS
         } else {
-            aiPanel = st.copy(error = "The text changed - couldn't replace it. Use Insert instead.")
+            aiPanel = st.copy(error = tr(R.string.ai_text_changed))
         }
     }
 

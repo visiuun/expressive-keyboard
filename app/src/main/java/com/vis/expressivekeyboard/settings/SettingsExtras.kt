@@ -1,5 +1,8 @@
 package com.vis.expressivekeyboard.settings
 
+import com.vis.expressivekeyboard.data.Tr
+import com.vis.expressivekeyboard.data.tr
+import com.vis.expressivekeyboard.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -51,6 +54,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +63,7 @@ import com.vis.expressivekeyboard.engine.Dictionary
 import com.vis.expressivekeyboard.engine.LangStats
 import com.vis.expressivekeyboard.engine.Languages
 import com.vis.expressivekeyboard.ui.Sym
+import com.vis.expressivekeyboard.voice.VoiceApps
 import com.vis.expressivekeyboard.voice.VoiceCatalog
 import com.vis.expressivekeyboard.voice.VoiceEngine
 import com.vis.expressivekeyboard.voice.VoiceListener
@@ -76,10 +81,10 @@ private data class NavItem(val icon: @Composable () -> ImageVector, val label: S
 fun PillNavBar(selected: Int, onSelect: (Int) -> Unit, onFab: () -> Unit, showNav: Boolean = true, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
     val items = listOf(
-        NavItem({ Sym.Home }, "Home"),
-        NavItem({ Sym.Palette }, "Style"),
-        NavItem({ Sym.Keyboard }, "Typing"),
-        NavItem({ Sym.AutoAwesome }, "AI & Voice"),
+        NavItem({ Sym.Home }, tr(R.string.nav_home)),
+        NavItem({ Sym.Palette }, tr(R.string.nav_style)),
+        NavItem({ Sym.Keyboard }, tr(R.string.nav_typing)),
+        NavItem({ Sym.AutoAwesome }, tr(R.string.nav_ai_voice)),
     )
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
@@ -121,7 +126,7 @@ fun PillNavBar(selected: Int, onSelect: (Int) -> Unit, onFab: () -> Unit, showNa
                     .background(cs.primary)
                     .clickable(interactionSource = src, indication = androidx.compose.material3.ripple()) { onFab() },
                 contentAlignment = Alignment.Center,
-            ) { Icon(Sym.Edit, "Try the keyboard", tint = cs.onPrimary, modifier = Modifier.size(26.dp)) }
+            ) { Icon(Sym.Edit, tr(R.string.try_keyboard), tint = cs.onPrimary, modifier = Modifier.size(26.dp)) }
         }
     }
 }
@@ -134,15 +139,15 @@ fun TrySheet(onDismiss: () -> Unit) {
     val focus = remember { FocusRequester() }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp).imePadding()) {
-            Text("Try your keyboard", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr(R.string.try_title), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
-            Text("Type, glide, use voice or the ✨ AI tools.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr(R.string.try_sub), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(14.dp))
             OutlinedTextField(
                 value = text, onValueChange = { text = it },
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 shape = RoundedCornerShape(20.dp), minLines = 3,
-                placeholder = { Text("Start typing…") },
+                placeholder = { Text(tr(R.string.try_hint)) },
             )
         }
     }
@@ -154,10 +159,10 @@ fun QuickTiles(onOpen: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
     data class Tile(val title: String, val sub: String, val tab: String, val shape: androidx.graphics.shapes.RoundedPolygon, val color: Color, val on: Color)
     val tiles = listOf(
-        Tile("Colors", "Themes, dark mode, OLED", "colors", MaterialShapes.Cookie9Sided, cs.primaryContainer, cs.onPrimaryContainer),
-        Tile("Languages", Dictionary.activeCodes().joinToString(" · ") { it.uppercase() }, "languages", MaterialShapes.Clover4Leaf, cs.secondaryContainer, cs.onSecondaryContainer),
-        Tile("Voice typing", VoiceEngine.activeModel()?.name ?: "Not set up", "voice", MaterialShapes.Sunny, cs.tertiaryContainer, cs.onTertiaryContainer),
-        Tile("AI writing", com.vis.expressivekeyboard.ai.AiEngine.modelDisplayName(), "ai", MaterialShapes.SoftBurst, cs.surfaceContainerHighest, cs.onSurface),
+        Tile(tr(R.string.colors), tr(R.string.colors_sub), "colors", MaterialShapes.Cookie9Sided, cs.primaryContainer, cs.onPrimaryContainer),
+        Tile(tr(R.string.typing_languages), Dictionary.activeCodes().joinToString(" · ") { it.uppercase() }, "languages", MaterialShapes.Clover4Leaf, cs.secondaryContainer, cs.onSecondaryContainer),
+        Tile(tr(R.string.voice_typing), VoiceApps.picked(LocalContext.current)?.name ?: VoiceEngine.activeModel()?.name ?: tr(R.string.not_set_up), "voice", MaterialShapes.Sunny, cs.tertiaryContainer, cs.onTertiaryContainer),
+        Tile(tr(R.string.ai_writing), com.vis.expressivekeyboard.ai.AiEngine.modelDisplayName(), "ai", MaterialShapes.SoftBurst, cs.surfaceContainerHighest, cs.onSurface),
     )
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(2).forEach { row ->
@@ -194,8 +199,7 @@ fun LanguagesGroup() {
     Group {
         item {
             Text(
-                "Pick up to ${Languages.MAX_ACTIVE}. Suggestions, autocorrect, glide typing and predictions work in all of them at once, " +
-                    "favouring the language you use most and the one you're typing right now.",
+                tr(R.string.languages_intro_1, Languages.MAX_ACTIVE),
                 fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(18.dp),
             )
         }
@@ -213,7 +217,7 @@ fun LanguagesGroup() {
                         Text(lang.name, fontSize = 16.sp, color = cs.onSurface.copy(alpha = if (canEnable) 1f else 0.4f))
                         if (on) {
                             val share = LangStats.share(lang.code)
-                            Text("${(share * 100).toInt()}% of your typing", fontSize = 12.sp, color = cs.onSurfaceVariant)
+                            Text(tr(R.string.share_of_typing, (share * 100).toInt()), fontSize = 12.sp, color = cs.onSurfaceVariant)
                             Spacer(Modifier.height(4.dp))
                             Box(Modifier.fillMaxWidth(0.7f).height(4.dp).clip(CircleShape).background(cs.surfaceVariant)) {
                                 Box(Modifier.fillMaxWidth(share.coerceIn(0.02f, 1f)).height(4.dp).clip(CircleShape).background(cs.primary))
@@ -258,15 +262,15 @@ fun VoiceGroup(onRequestMic: () -> Unit) {
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(VoiceEngine.activeModel()?.name ?: "No voice model", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text(VoiceEngine.activeModel()?.name ?: tr(R.string.no_voice_model), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         Text(
                             when (st) {
-                                VoiceState.NO_MODEL -> "Download a model below"
-                                VoiceState.DOWNLOADING -> "Downloading… ${(VoiceEngine.progress.floatValue * 100).toInt()}%"
-                                VoiceState.LOADING -> "Loading into memory…"
-                                VoiceState.READY -> "Loaded · instant start"
-                                VoiceState.LISTENING -> "Listening"
-                                VoiceState.IDLE -> "Installed · fully offline"
+                                VoiceState.NO_MODEL -> tr(R.string.download_below)
+                                VoiceState.DOWNLOADING -> tr(R.string.downloading_pct, (VoiceEngine.progress.floatValue * 100).toInt())
+                                VoiceState.LOADING -> tr(R.string.loading_memory)
+                                VoiceState.READY -> tr(R.string.voice_ready)
+                                VoiceState.LISTENING -> tr(R.string.voice_listening)
+                                VoiceState.IDLE -> tr(R.string.voice_idle)
                                 VoiceState.ERROR -> VoiceEngine.message.value
                             },
                             fontSize = 13.sp, color = cs.onSurfaceVariant,
@@ -277,11 +281,11 @@ fun VoiceGroup(onRequestMic: () -> Unit) {
                 if (st == VoiceState.DOWNLOADING) {
                     Spacer(Modifier.height(14.dp))
                     LinearWavyProgressIndicator(progress = { VoiceEngine.progress.floatValue }, modifier = Modifier.fillMaxWidth())
-                    TextButton(onClick = { VoiceEngine.cancelDownload() }) { Text("Cancel download") }
+                    TextButton(onClick = { VoiceEngine.cancelDownload() }) { Text(tr(R.string.cancel_download)) }
                 }
                 if (!hasMic) {
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = onRequestMic, modifier = Modifier.fillMaxWidth()) { Text("Allow microphone access") }
+                    Button(onClick = onRequestMic, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.allow_mic)) }
                 }
             }
         }
@@ -298,10 +302,10 @@ fun VoiceGroup(onRequestMic: () -> Unit) {
                         Text("${m.description} · ${fmtSize(m.sizeBytes)}", fontSize = 13.sp, color = cs.onSurfaceVariant)
                     }
                     when {
-                        installed && !active -> FilledTonalButton(onClick = { VoiceEngine.select(m); tick++ }) { Text("Use") }
-                        installed -> IconButton(onClick = { VoiceEngine.deleteModel(m); tick++ }) { Icon(Sym.Delete, "Delete") }
+                        installed && !active -> FilledTonalButton(onClick = { VoiceEngine.select(m); tick++ }) { Text(tr(R.string.use)) }
+                        installed -> IconButton(onClick = { VoiceEngine.deleteModel(m); tick++ }) { Icon(Sym.Delete, tr(R.string.delete)) }
                         else -> FilledTonalButton(onClick = { VoiceEngine.startDownload(m) }, enabled = st != VoiceState.DOWNLOADING) {
-                            Icon(Sym.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Get")
+                            Icon(Sym.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr(R.string.get))
                         }
                     }
                 }
@@ -312,28 +316,28 @@ fun VoiceGroup(onRequestMic: () -> Unit) {
     Group {
         item {
             val codes = listOf("auto") + Dictionary.activeCodes()
-            val labels = codes.map { if (it == "auto") "Auto" else Languages.info(it).name }
+            val labels = codes.map { if (it == "auto") tr(R.string.auto) else Languages.info(it).name }
             val parakeet = VoiceEngine.activeModel()?.kind == com.vis.expressivekeyboard.voice.VoiceModel.Kind.PARAKEET
             Column(Modifier.fillMaxWidth()) {
-                ChoiceRow("Voice language", labels, codes.indexOf(Prefs.voiceLanguage.value).coerceAtLeast(0)) {
+                ChoiceRow(tr(R.string.voice_language), labels, codes.indexOf(Prefs.voiceLanguage.value).coerceAtLeast(0)) {
                     Prefs.voiceLanguage.value = codes[it]; VoiceEngine.settingsChanged()
                 }
                 Text(
-                    if (parakeet) "Parakeet always detects the language by itself. To lock a language, use a Whisper model."
-                    else "Locking a language stops the model guessing wrong on short phrases.",
+                    if (parakeet) tr(R.string.voice_lang_parakeet)
+                    else tr(R.string.voice_lang_lock),
                     fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
                 )
             }
         }
-        item { SwitchRow("Automatic punctuation", "The model adds commas, periods and question marks as you speak", Prefs.voiceAutoPunct) }
+        item { SwitchRow(tr(R.string.auto_punct), tr(R.string.auto_punct_sub), Prefs.voiceAutoPunct) }
         item {
             SwitchRow(
-                "Spoken punctuation",
-                "Say “comma”, “period”, “question mark”, “new line”, or “virgola”, “punto”, “a capo” in Italian (also ES, FR, DE, PT)",
+                tr(R.string.spoken_punct),
+                tr(R.string.spoken_punct_sub),
                 Prefs.voiceSpokenPunct,
             )
         }
-        item { SwitchRow("Keep voice model ready", "Loads the model when the keyboard opens so dictation starts instantly (uses more memory)", Prefs.voicePreload) }
+        item { SwitchRow(tr(R.string.voice_keep), tr(R.string.voice_keep_sub), Prefs.voicePreload) }
     }
     Spacer(Modifier.height(10.dp))
     VoiceTestCard()
@@ -349,13 +353,13 @@ private fun VoiceTestCard() {
     var startedAt by remember { mutableStateOf(0L) }
     Surface(shape = RoundedCornerShape(24.dp), color = cs.tertiaryContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp)) {
-            Text("Test voice typing", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = cs.onTertiaryContainer)
+            Text(tr(R.string.voice_test), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = cs.onTertiaryContainer)
             Spacer(Modifier.height(8.dp))
             Text(
-                (text + (if (partial.isNotEmpty()) " $partial" else "")).ifEmpty { "Tap the button and speak in any of your languages." },
+                (text + (if (partial.isNotEmpty()) " $partial" else "")).ifEmpty { tr(R.string.voice_test_sub) },
                 color = cs.onTertiaryContainer.copy(alpha = if (text.isEmpty() && partial.isEmpty()) 0.6f else 1f), fontSize = 15.sp,
             )
-            firstWordMs?.let { Text("First words after $it ms", fontSize = 12.sp, color = cs.onTertiaryContainer.copy(alpha = 0.7f)) }
+            firstWordMs?.let { Text(tr(R.string.voice_first_words, it), fontSize = 12.sp, color = cs.onTertiaryContainer.copy(alpha = 0.7f)) }
             Spacer(Modifier.height(10.dp))
             Button(
                 enabled = VoiceEngine.activeModel() != null && VoiceEngine.hasPermission(),
@@ -373,7 +377,7 @@ private fun VoiceTestCard() {
                 },
             ) {
                 Icon(if (listening) Sym.Stop else Sym.Mic, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                Text(if (listening) "Stop" else "Start")
+                Text(if (listening) tr(R.string.stop) else tr(R.string.start))
             }
         }
     }
@@ -393,28 +397,37 @@ class PageDef(
 
 @Composable
 fun settingsPages(onRequestMic: () -> Unit): List<PageDef> = listOf(
-    PageDef("colors", "Colors & theme", { com.vis.expressivekeyboard.ui.Themes.byId(Prefs.theme.value).name + (if (Prefs.oled.value) " · OLED" else "") },
+    PageDef("colors", tr(R.string.page_colors), { com.vis.expressivekeyboard.ui.Themes.byId(Prefs.theme.value).let { Tr.named("theme_${it.id}", it.name) } + (if (Prefs.oled.value) " · OLED" else "") },
         { Sym.Palette }, MaterialShapes.Cookie9Sided) { ColorsPage() },
-    PageDef("keys", "Keys & shapes", { "Enter, space bar, labels" }, { Sym.Interests }, MaterialShapes.Clover4Leaf) { KeysPage() },
-    PageDef("layout", "Layout & size", { (com.vis.expressivekeyboard.keyboard.Layouts.LETTER_LAYOUTS[Prefs.layout.value] ?: "") + " · height ${(Prefs.keyHeight.value * 100).toInt()}%" },
+    PageDef("keys", tr(R.string.page_keys), { tr(R.string.page_keys_sub) }, { Sym.Interests }, MaterialShapes.Clover4Leaf) { KeysPage() },
+    PageDef("layout", tr(R.string.page_layout), { tr(R.string.layout_height, com.vis.expressivekeyboard.keyboard.Layouts.LETTER_LAYOUTS[Prefs.layout.value] ?: "", (Prefs.keyHeight.value * 100).toInt()) },
         { Sym.ViewAgenda }, MaterialShapes.Pill) { LayoutPage() },
-    PageDef("languages", "Languages", { Dictionary.activeCodes().joinToString(" · ") { Languages.info(it).name } },
-        { Sym.Translate }, MaterialShapes.Sunny) { LanguagesGroup() },
-    PageDef("correction", "Text correction", { if (Prefs.autocorrect.value) "Autocorrect on" else "Autocorrect off" },
+    PageDef("languages", tr(R.string.typing_languages), { Dictionary.activeCodes().joinToString(" · ") { Languages.info(it).name } },
+        { Sym.Translate }, MaterialShapes.Sunny) {
+        LanguagesGroup()
+        SectionTitle(tr(R.string.layout_note))
+        Group { item { LetterLayoutPicker() } }
+    },
+    PageDef("toolbar", tr(R.string.page_toolbar), { tr(R.string.page_toolbar_sub) }, { Sym.Tune }, MaterialShapes.Cookie6Sided) { ToolbarPage() },
+    PageDef("language", tr(R.string.page_language), { appLanguageName() }, { Sym.TextFields }, MaterialShapes.Cookie4Sided) { AppLanguagePage() },
+    PageDef("correction", tr(R.string.page_correction), { if (Prefs.autocorrect.value) tr(R.string.autocorrect_on) else tr(R.string.autocorrect_off) },
         { Sym.Spellcheck }, MaterialShapes.Cookie6Sided) { CorrectionPage() },
-    PageDef("gestures", "Gestures", { if (Prefs.swipeTyping.value) "Glide typing on" else "Glide typing off" },
+    PageDef("gestures", tr(R.string.page_gestures), { if (Prefs.swipeTyping.value) tr(R.string.glide_on) else tr(R.string.glide_off) },
         { Sym.Swipe }, MaterialShapes.Cookie4Sided) { GesturesPage() },
-    PageDef("feedback", "Sound & vibration", { listOfNotNull(if (Prefs.haptics.value) "Vibration" else null, if (Prefs.sound.value) "Sound" else null).joinToString(" · ").ifEmpty { "Off" } },
+    PageDef("feedback", tr(R.string.page_feedback), { listOfNotNull(if (Prefs.haptics.value) tr(R.string.vibration) else null, if (Prefs.sound.value) tr(R.string.sound) else null).joinToString(" · ").ifEmpty { tr(R.string.off) } },
         { Sym.Vibration }, MaterialShapes.SoftBurst) { FeedbackPage() },
-    PageDef("clipboard", "Clipboard", { if (Prefs.clipboardHistory.value) "History on" else "History off" },
+    PageDef("clipboard", tr(R.string.clipboard), { if (Prefs.clipboardHistory.value) tr(R.string.history_on) else tr(R.string.history_off) },
         { Sym.ContentPaste }, MaterialShapes.Square) { ClipboardPage() },
-    PageDef("voice", "Voice typing", { VoiceEngine.activeModel()?.name ?: "Set up a voice model" },
-        { Sym.Mic }, MaterialShapes.Cookie12Sided) { VoiceGroup(onRequestMic) },
-    PageDef("ai", "AI writing", { com.vis.expressivekeyboard.ai.AiEngine.modelDisplayName() },
+    PageDef("voice", tr(R.string.voice_typing), { VoiceApps.picked(LocalContext.current)?.name ?: VoiceEngine.activeModel()?.name ?: tr(R.string.voice_set_up) },
+        { Sym.Mic }, MaterialShapes.Cookie12Sided) {
+        VoiceSourceGroup()
+        if (Prefs.voiceApp.value.isEmpty()) { Spacer(Modifier.height(10.dp)); VoiceGroup(onRequestMic) }
+    },
+    PageDef("ai", tr(R.string.ai_writing), { com.vis.expressivekeyboard.ai.AiEngine.modelDisplayName() },
         { Sym.AutoAwesome }, MaterialShapes.VerySunny) { AiGroup(); AdaptiveKeysGroup() },
-    PageDef("about", "Updates & about", {
-        if (com.vis.expressivekeyboard.update.Updater.state.value == com.vis.expressivekeyboard.update.UpdateState.AVAILABLE) "Update available"
-        else "Version ${com.vis.expressivekeyboard.BuildConfig.VERSION_NAME} · licenses"
+    PageDef("about", tr(R.string.page_about), {
+        if (com.vis.expressivekeyboard.update.Updater.state.value == com.vis.expressivekeyboard.update.UpdateState.AVAILABLE) tr(R.string.update_available)
+        else tr(R.string.version_licenses, com.vis.expressivekeyboard.BuildConfig.VERSION_NAME)
     }, { Sym.Info }, MaterialShapes.Circle) { AboutGroup() },
 )
 

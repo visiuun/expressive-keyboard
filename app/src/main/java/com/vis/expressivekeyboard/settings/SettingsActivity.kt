@@ -1,5 +1,8 @@
 package com.vis.expressivekeyboard.settings
 
+import com.vis.expressivekeyboard.data.Tr
+import com.vis.expressivekeyboard.data.tr
+import com.vis.expressivekeyboard.R
 import com.vis.expressivekeyboard.ui.Sym
 import android.content.Context
 import android.content.Intent
@@ -158,7 +161,7 @@ fun SettingsScreen(activity: SettingsActivity) {
     val pages = settingsPages(onRequestMic = { micLauncher.launch(android.Manifest.permission.RECORD_AUDIO) })
     val current = pages.firstOrNull { it.id == page }
     androidx.activity.compose.BackHandler(enabled = page != null) { page = null }
-    val titles = listOf("Expressive Keyboard", "Style", "Typing", "AI & Voice")
+    val titles = listOf("Expressive Keyboard", tr(R.string.nav_style), tr(R.string.nav_typing), tr(R.string.nav_ai_voice))
     Box(Modifier.fillMaxSize()) {
         androidx.compose.animation.AnimatedContent(
             targetState = page to tab,
@@ -183,9 +186,9 @@ fun SettingsScreen(activity: SettingsActivity) {
                 topBar = {
                     LargeFlexibleTopAppBar(
                         title = { Text(def?.title ?: titles[t]) },
-                        subtitle = { Text(if (def != null) def.summary() else if (t == 0) "Material 3 Expressive · on-device AI" else "Expressive Keyboard") },
+                        subtitle = { Text(if (def != null) def.summary() else if (t == 0) tr(R.string.app_tagline) else "Expressive Keyboard") },
                         navigationIcon = {
-                            if (def != null) IconButton(onClick = { page = null }) { Icon(Sym.ArrowBack, "Back") }
+                            if (def != null) IconButton(onClick = { page = null }) { Icon(Sym.ArrowBack, tr(R.string.back)) }
                         },
                         scrollBehavior = scroll,
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = cs.surfaceContainer, scrolledContainerColor = cs.surfaceContainerHigh),
@@ -214,9 +217,9 @@ fun SettingsScreen(activity: SettingsActivity) {
                                 item { Spacer(Modifier.height(12.dp)) }
                                 item { QuickTiles { page = it } }
                                 item { Spacer(Modifier.height(12.dp)) }
-                                item { MenuGroup(pages.filter { it.id == "about" }) { page = it } }
+                                item { MenuGroup(pages.filter { it.id in listOf("language", "about") }) { page = it } }
                             }
-                            1 -> item { MenuGroup(pages.filter { it.id in listOf("colors", "keys", "layout") }) { page = it } }
+                            1 -> item { MenuGroup(pages.filter { it.id in listOf("colors", "keys", "layout", "toolbar") }) { page = it } }
                             2 -> item { MenuGroup(pages.filter { it.id in listOf("languages", "correction", "gestures", "feedback", "clipboard") }) { page = it } }
                             else -> item { MenuGroup(pages.filter { it.id in listOf("voice", "ai") }) { page = it } }
                         }
@@ -243,8 +246,9 @@ internal fun SectionTitle(t: String) {
 
 // --------------------------------------------------------------- grouped list containers (Android 16 style)
 
+/** Inline on purpose: the rows are collected first, so a change that adds or removes one has to rebuild them all. */
 @Composable
-internal fun Group(content: @Composable GroupScope.() -> Unit) {
+internal inline fun Group(content: @Composable GroupScope.() -> Unit) {
     val items = mutableListOf<@Composable (Int, Int) -> Unit>()
     GroupScope(items).content()
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -339,18 +343,18 @@ internal fun SetupCard() {
                 }
                 Spacer(Modifier.width(14.dp))
                 Column {
-                    Text(if (done) "You're all set" else "Set up your keyboard", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (done) tr(R.string.setup_done) else tr(R.string.setup_todo), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        if (done) "Expressive Keyboard is your active keyboard." else "Two quick steps to start typing.",
+                        if (done) tr(R.string.setup_done_sub) else tr(R.string.setup_todo_sub),
                         fontSize = 14.sp, color = (if (done) cs.onPrimaryContainer else cs.onTertiaryContainer).copy(alpha = 0.8f),
                     )
                 }
             }
             if (!done) {
                 Spacer(Modifier.height(16.dp))
-                StepButton(1, "Enable in system settings", enabled) { ctx.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                StepButton(1, tr(R.string.setup_enable), enabled) { ctx.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                 Spacer(Modifier.height(8.dp))
-                StepButton(2, "Switch to Expressive Keyboard", selected, enabledButton = enabled) {
+                StepButton(2, tr(R.string.setup_switch), selected, enabledButton = enabled) {
                     ctx.getSystemService(InputMethodManager::class.java).showInputMethodPicker()
                 }
             }
@@ -430,7 +434,7 @@ internal fun ThemeGallery() {
                         contentAlignment = Alignment.Center,
                     ) { Icon(Sym.Check, null, tint = scheme.onPrimary, modifier = Modifier.size(14.dp)) }
                 }
-                Text(spec.name, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp), fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                Text(Tr.named("theme_${spec.id}", spec.name), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp), fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
             }
         }
     }
@@ -449,13 +453,13 @@ private val SWATCHES = listOf(
 @Composable
 internal fun ColorsPage() {
     val cs = MaterialTheme.colorScheme
-    SectionTitle("Theme")
+    SectionTitle(tr(R.string.theme))
     ThemeGallery()
     Group {
-        item { ChoiceRow("Dark mode", listOf("System", "Light", "Dark"), Prefs.darkMode.value) { Prefs.darkMode.value = it } }
-        item { SwitchRow("OLED black", "Pure black background in dark mode", Prefs.oled) }
+        item { ChoiceRow(tr(R.string.dark_mode), listOf(tr(R.string.system), tr(R.string.light), tr(R.string.dark)), Prefs.darkMode.value) { Prefs.darkMode.value = it } }
+        item { SwitchRow(tr(R.string.oled), tr(R.string.oled_sub), Prefs.oled) }
     }
-    SectionTitle("Custom color")
+    SectionTitle(tr(R.string.custom_color))
     Group {
         item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
@@ -472,7 +476,7 @@ internal fun ColorsPage() {
                 }
                 Spacer(Modifier.height(12.dp))
                 val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(Prefs.customSeed.value, it) }
-                Text("Hue", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                Text(tr(R.string.hue), fontSize = 13.sp, color = cs.onSurfaceVariant)
                 Slider(
                     value = hsv[0], valueRange = 0f..360f,
                     onValueChange = { h ->
@@ -480,7 +484,7 @@ internal fun ColorsPage() {
                         Prefs.theme.value = "custom"
                     },
                 )
-                Text("Saturation", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                Text(tr(R.string.saturation), fontSize = 13.sp, color = cs.onSurfaceVariant)
                 Slider(
                     value = hsv[1], valueRange = 0.05f..1f,
                     onValueChange = { v ->
@@ -489,7 +493,7 @@ internal fun ColorsPage() {
                         Prefs.theme.value = "custom"
                     },
                 )
-                Text("Brightness", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                Text(tr(R.string.brightness), fontSize = 13.sp, color = cs.onSurfaceVariant)
                 Slider(
                     value = hsv[2], valueRange = 0.15f..1f,
                     onValueChange = { v ->
@@ -497,12 +501,12 @@ internal fun ColorsPage() {
                         Prefs.theme.value = "custom"
                     },
                 )
-                Text("Palette style", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                Text(tr(R.string.palette_style), fontSize = 13.sp, color = cs.onSurfaceVariant)
                 Spacer(Modifier.height(6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     com.vis.expressivekeyboard.ui.CUSTOM_STYLES.forEach { st ->
                         ToggleButton(checked = Prefs.customStyle.value == st, onCheckedChange = { Prefs.customStyle.value = st; Prefs.theme.value = "custom" }) {
-                            Text(st.replace(Regex("([a-z])([A-Z])"), "$1 $2"), fontSize = 13.sp)
+                            Text(Tr.named("palette_$st", st), fontSize = 13.sp)
                         }
                     }
                 }
@@ -518,25 +522,25 @@ internal fun BackgroundImageSection() {
     val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
-            if (!com.vis.expressivekeyboard.ui.BgImage.import(ctx, uri)) android.widget.Toast.makeText(ctx, "Couldn't load that image", android.widget.Toast.LENGTH_SHORT).show()
+            if (!com.vis.expressivekeyboard.ui.BgImage.import(ctx, uri)) android.widget.Toast.makeText(ctx, tr(R.string.image_load_failed), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
     val has = Prefs.bgImage.value != 0
-    SectionTitle("Background image")
+    SectionTitle(tr(R.string.bg_image))
     Group {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { picker.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.weight(1f)) {
-                    Text(if (has) "Change image" else "Choose image")
+                    Text(if (has) tr(R.string.change_image) else tr(R.string.choose_image))
                 }
-                if (has) OutlinedButton(onClick = { com.vis.expressivekeyboard.ui.BgImage.clear(ctx) }) { Text("Remove") }
+                if (has) OutlinedButton(onClick = { com.vis.expressivekeyboard.ui.BgImage.clear(ctx) }) { Text(tr(R.string.remove)) }
             }
         }
         if (has) {
-            item { SliderRow("Blur", Prefs.bgBlur.value, 0f..1f, "${(Prefs.bgBlur.value * 100).toInt()}%") { Prefs.bgBlur.value = it } }
-            item { SliderRow("Darken", Prefs.bgDim.value, 0f..0.9f, "${(Prefs.bgDim.value * 100).toInt()}%") { Prefs.bgDim.value = it } }
-            item { SliderRow("Saturation", Prefs.bgSaturation.value, 0f..2f, "${(Prefs.bgSaturation.value * 100).toInt()}%") { Prefs.bgSaturation.value = it } }
-            item { SliderRow("Key opacity", Prefs.keyOpacity.value, 0f..1f, "${(Prefs.keyOpacity.value * 100).toInt()}%") { Prefs.keyOpacity.value = it } }
+            item { SliderRow(tr(R.string.blur), Prefs.bgBlur.value, 0f..1f, "${(Prefs.bgBlur.value * 100).toInt()}%") { Prefs.bgBlur.value = it } }
+            item { SliderRow(tr(R.string.darken), Prefs.bgDim.value, 0f..0.9f, "${(Prefs.bgDim.value * 100).toInt()}%") { Prefs.bgDim.value = it } }
+            item { SliderRow(tr(R.string.saturation), Prefs.bgSaturation.value, 0f..2f, "${(Prefs.bgSaturation.value * 100).toInt()}%") { Prefs.bgSaturation.value = it } }
+            item { SliderRow(tr(R.string.key_opacity), Prefs.keyOpacity.value, 0f..1f, "${(Prefs.keyOpacity.value * 100).toInt()}%") { Prefs.keyOpacity.value = it } }
         }
     }
 }
@@ -544,7 +548,7 @@ internal fun BackgroundImageSection() {
 @Composable
 internal fun KeysPage() {
     val cs = MaterialTheme.colorScheme
-    SectionTitle("Enter key")
+    SectionTitle(tr(R.string.enter_key))
     Group {
         item {
             LazyRow(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -560,51 +564,51 @@ internal fun KeysPage() {
                             Modifier.size(width = if (shape == null) 64.dp else 48.dp, height = 48.dp).clip(shape ?: RoundedCornerShape(50)).background(cs.primary),
                             contentAlignment = Alignment.Center,
                         ) { Icon(Sym.KeyboardReturn, null, tint = cs.onPrimary, modifier = Modifier.size(22.dp)) }
-                        Text(name, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                        Text(Tr.named("shape_$id", name), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
         }
     }
-    SectionTitle("Shapes")
+    SectionTitle(tr(R.string.shapes))
     Group {
         item {
             val opts = listOf("rounded", "square", "pill")
-            ChoiceRow("Space bar", listOf("Rounded", "Square", "Pill"), opts.indexOf(Prefs.spaceShape.value).coerceAtLeast(0)) { Prefs.spaceShape.value = opts[it] }
+            ChoiceRow(tr(R.string.space_bar), listOf(tr(R.string.rounded), tr(R.string.square), tr(R.string.pill)), opts.indexOf(Prefs.spaceShape.value).coerceAtLeast(0)) { Prefs.spaceShape.value = opts[it] }
         }
         item {
             val opts = listOf("rounded", "pill", "square")
-            ChoiceRow("Shift, delete and ?123", listOf("Rounded", "Pill", "Square"), opts.indexOf(Prefs.funcShape.value).coerceAtLeast(0)) { Prefs.funcShape.value = opts[it] }
+            ChoiceRow(tr(R.string.func_keys), listOf(tr(R.string.rounded), tr(R.string.pill), tr(R.string.square)), opts.indexOf(Prefs.funcShape.value).coerceAtLeast(0)) { Prefs.funcShape.value = opts[it] }
         }
-        item { SliderRow("Letter key roundness", Prefs.roundness.value, 0.2f..2.0f, "${(Prefs.roundness.value * 100).toInt()}%") { Prefs.roundness.value = it } }
+        item { SliderRow(tr(R.string.roundness), Prefs.roundness.value, 0.2f..2.0f, "${(Prefs.roundness.value * 100).toInt()}%") { Prefs.roundness.value = it } }
         item {
             val sel = if (Prefs.keyBorders.value) 0 else if (Prefs.keyOutline.value) 1 else 2
-            ChoiceRow("Key style", listOf("Filled", "Outlined", "None"), sel) {
+            ChoiceRow(tr(R.string.key_style), listOf(tr(R.string.filled), tr(R.string.outlined), tr(R.string.none)), sel) {
                 Prefs.keyBorders.value = it == 0
                 Prefs.keyOutline.value = it == 1
             }
         }
         item {
             val sharp = Prefs.roundness.value < 0.35f
-            ChoiceRow("Edges", listOf("Sharp", "Rounded", "Round"), if (sharp) 0 else if (Prefs.roundness.value < 1.4f) 1 else 2) {
+            ChoiceRow(tr(R.string.edges), listOf(tr(R.string.sharp), tr(R.string.rounded), tr(R.string.round)), if (sharp) 0 else if (Prefs.roundness.value < 1.4f) 1 else 2) {
                 Prefs.roundness.value = listOf(0.2f, 0.65555555f, 2.0f)[it]
                 Prefs.funcShape.value = listOf("square", "rounded", "pill")[it]
                 Prefs.spaceShape.value = listOf("square", "rounded", "pill")[it]
             }
         }
     }
-    SectionTitle("Labels")
+    SectionTitle(tr(R.string.labels))
     Group {
-        item { SliderRow("Label size", Prefs.labelSize.value, 0.8f..1.3f, "${(Prefs.labelSize.value * 100).toInt()}%") { Prefs.labelSize.value = it } }
+        item { SliderRow(tr(R.string.label_size), Prefs.labelSize.value, 0.8f..1.3f, "${(Prefs.labelSize.value * 100).toInt()}%") { Prefs.labelSize.value = it } }
         item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
-                Text("Font style", fontSize = 16.sp)
+                Text(tr(R.string.font_style), fontSize = 16.sp)
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     com.vis.expressivekeyboard.ui.KEY_FONTS.forEach { (id, name) ->
                         ToggleButton(checked = Prefs.keyFont.value == id, onCheckedChange = { Prefs.keyFont.value = id }) {
                             Text(
-                                name, fontSize = 14.sp,
+                                Tr.named("font_$id", name), fontSize = 14.sp,
                                 fontFamily = com.vis.expressivekeyboard.ui.keyFontFamily(id),
                                 fontWeight = com.vis.expressivekeyboard.ui.keyFontWeight(id, true),
                             )
@@ -614,74 +618,78 @@ internal fun KeysPage() {
             }
         }
         if (com.vis.expressivekeyboard.ui.isFlexFont(Prefs.keyFont.value)) item {
-            ChoiceRow("Font edges", listOf("Sharp", "Rounded"), if (Prefs.fontRound.value) 1 else 0) { Prefs.fontRound.value = it == 1 }
+            ChoiceRow(tr(R.string.font_edges), listOf(tr(R.string.sharp), tr(R.string.rounded)), if (Prefs.fontRound.value) 1 else 0) { Prefs.fontRound.value = it == 1 }
         }
-        item { SwitchRow("Bold labels", pref = Prefs.boldLabels) }
-        item { SwitchRow("Number hints on top row", pref = Prefs.showHints) }
-        item { SwitchRow("Popup on key press", pref = Prefs.keyPopup) }
+        item { SwitchRow(tr(R.string.bold_labels), pref = Prefs.boldLabels) }
+        item { SwitchRow(tr(R.string.number_hints), pref = Prefs.showHints) }
+        item { SwitchRow(tr(R.string.key_popup), pref = Prefs.keyPopup) }
+    }
+}
+
+@Composable
+internal fun LetterLayoutPicker() {
+    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Layouts.LETTER_LAYOUTS.forEach { (id, name) ->
+            ToggleButton(checked = Prefs.layout.value == id, onCheckedChange = { Prefs.layout.value = id }) { Text(name) }
+        }
     }
 }
 
 @Composable
 internal fun LayoutPage() {
-    SectionTitle("Layout")
+    SectionTitle(tr(R.string.layout))
     Group {
         item {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Layouts.LETTER_LAYOUTS.forEach { (id, name) ->
-                        ToggleButton(checked = Prefs.layout.value == id, onCheckedChange = { Prefs.layout.value = id }) { Text(name) }
-                    }
-                }
-            }
+            LetterLayoutPicker()
         }
-        item { SwitchRow("Number row", "Always show 1-0 above the letters", Prefs.numberRow) }
-        item { SwitchRow("Emoji key", "Show the emoji key next to the space bar", Prefs.showEmojiKey) }
+        item { SwitchRow(tr(R.string.number_row), tr(R.string.number_row_sub), Prefs.numberRow) }
+        item { SwitchRow(tr(R.string.emoji_key), tr(R.string.emoji_key_sub), Prefs.showEmojiKey) }
     }
-    SectionTitle("Size and position")
+    SectionTitle(tr(R.string.size_position))
     Group {
-        item { SliderRow("Keyboard height", Prefs.keyHeight.value, 0.8f..1.35f, "${(Prefs.keyHeight.value * 100).toInt()}%") { Prefs.keyHeight.value = it } }
-        item { SliderRow("Space below keyboard", Prefs.bottomOffset.value, 0.3f..1.6f, "${(Prefs.bottomOffset.value * 100).toInt()}%") { Prefs.bottomOffset.value = it } }
-        item { ChoiceRow("One-handed mode", listOf("Off", "Left", "Right"), Prefs.oneHanded.value.coerceIn(0, 2)) { Prefs.oneHanded.value = it } }
+        item { SliderRow(tr(R.string.kb_height), Prefs.keyHeight.value, 0.8f..1.35f, "${(Prefs.keyHeight.value * 100).toInt()}%") { Prefs.keyHeight.value = it } }
+        item { SliderRow(tr(R.string.space_below), Prefs.bottomOffset.value, 0.3f..1.6f, "${(Prefs.bottomOffset.value * 100).toInt()}%") { Prefs.bottomOffset.value = it } }
+        item { ChoiceRow(tr(R.string.one_handed_mode), listOf(tr(R.string.off), tr(R.string.left), tr(R.string.right)), Prefs.oneHanded.value.coerceIn(0, 2)) { Prefs.oneHanded.value = it } }
     }
 }
 
 @Composable
 internal fun GesturesPage() {
     Group {
-        item { SwitchRow("Glide typing", "Slide across letters to type", Prefs.swipeTyping) }
-        item { SwitchRow("Show glide trail", pref = Prefs.swipeTrail, enabled = Prefs.swipeTyping.value) }
-        item { SwitchRow("Space bar cursor", "Slide on the space bar to move the cursor", Prefs.spaceCursor) }
-        item { SwitchRow("Swipe to delete words", "Slide left from backspace to select words, release to delete", Prefs.deleteSwipe) }
-        item { SliderRow("Long-press delay", Prefs.longPressDelay.value.toFloat(), 150f..700f, "${Prefs.longPressDelay.value} ms") { Prefs.longPressDelay.value = it.toInt() } }
+        item { SwitchRow(tr(R.string.glide), tr(R.string.glide_sub), Prefs.swipeTyping) }
+        item { SwitchRow(tr(R.string.glide_trail), pref = Prefs.swipeTrail, enabled = Prefs.swipeTyping.value) }
+        item { SwitchRow(tr(R.string.space_cursor), tr(R.string.space_cursor_sub), Prefs.spaceCursor) }
+        item { SwitchRow(tr(R.string.swipe_delete), tr(R.string.swipe_delete_sub), Prefs.deleteSwipe) }
+        item { SliderRow(tr(R.string.long_press_delay), Prefs.longPressDelay.value.toFloat(), 150f..700f, "${Prefs.longPressDelay.value} ms") { Prefs.longPressDelay.value = it.toInt() } }
     }
 }
 
 @Composable
 internal fun CorrectionPage() {
     var learned by remember { mutableStateOf(UserDictionary.learnedCount()) }
-    SectionTitle("Suggestions")
+    SectionTitle(tr(R.string.suggestions))
     Group {
-        item { SwitchRow("Suggestion strip", pref = Prefs.suggestions) }
-        item { SwitchRow("Auto-correction", "Fix typos on space or punctuation. Backspace right after to undo.", Prefs.autocorrect) }
-        item { SwitchRow("Space after picking a suggestion", pref = Prefs.autoSpace) }
-        item { SwitchRow("Block offensive words", pref = Prefs.blockOffensive) }
+        item { SwitchRow(tr(R.string.strip), pref = Prefs.suggestions) }
+        item { SwitchRow(tr(R.string.autocorrect), tr(R.string.autocorrect_sub), Prefs.autocorrect) }
+        item { SwitchRow(tr(R.string.space_after_pick), pref = Prefs.autoSpace) }
+        item { SwitchRow(tr(R.string.block_offensive), pref = Prefs.blockOffensive) }
     }
-    SectionTitle("Writing")
+    SectionTitle(tr(R.string.writing))
     Group {
-        item { SwitchRow("Auto-capitalization", pref = Prefs.autoCap) }
-        item { SwitchRow("Double-space for period", "Tap space twice to type a period", Prefs.doubleSpacePeriod) }
+        item { SwitchRow(tr(R.string.auto_cap), pref = Prefs.autoCap) }
+        item { SwitchRow(tr(R.string.double_space), tr(R.string.double_space_sub), Prefs.doubleSpacePeriod) }
+        item { SwitchRow(tr(R.string.smart_punct), tr(R.string.smart_punct_sub), Prefs.smartPunct) }
     }
-    SectionTitle("Personal dictionary")
+    SectionTitle(tr(R.string.personal_dict))
     Group {
-        item { SwitchRow("Learn new words", "Words you use get added automatically, and typos you keep fixing get autocorrected your way", Prefs.learnWords) }
+        item { SwitchRow(tr(R.string.learn_words), tr(R.string.learn_words_sub), Prefs.learnWords) }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Learned words", fontSize = 16.sp)
-                    Text("$learned words", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr(R.string.learned_words), fontSize = 16.sp)
+                    Text(tr(R.string.learned_count, learned), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                TextButton(onClick = { UserDictionary.clear(); learned = 0 }) { Text("Clear") }
+                TextButton(onClick = { UserDictionary.clear(); learned = 0 }) { Text(tr(R.string.clear)) }
             }
         }
     }
@@ -690,12 +698,12 @@ internal fun CorrectionPage() {
 @Composable
 internal fun FeedbackPage() {
     Group {
-        item { SwitchRow("Vibrate on keypress", pref = Prefs.haptics) }
+        item { SwitchRow(tr(R.string.vibrate_key), pref = Prefs.haptics) }
         item {
-            SliderRow("Vibration strength", Prefs.hapticStrength.value, 0f..1f, "${(Prefs.hapticStrength.value * 100).toInt()}%") { Prefs.hapticStrength.value = it }
+            SliderRow(tr(R.string.vibration_strength), Prefs.hapticStrength.value, 0f..1f, "${(Prefs.hapticStrength.value * 100).toInt()}%") { Prefs.hapticStrength.value = it }
         }
-        item { SwitchRow("Sound on keypress", pref = Prefs.sound) }
-        item { SliderRow("Sound volume", Prefs.soundVolume.value, 0f..1f, "${(Prefs.soundVolume.value * 100).toInt()}%") { Prefs.soundVolume.value = it } }
+        item { SwitchRow(tr(R.string.sound_key), pref = Prefs.sound) }
+        item { SliderRow(tr(R.string.sound_volume), Prefs.soundVolume.value, 0f..1f, "${(Prefs.soundVolume.value * 100).toInt()}%") { Prefs.soundVolume.value = it } }
     }
 }
 
@@ -708,20 +716,20 @@ internal fun ClipboardPage() {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Recent photos & screenshots", fontSize = 16.sp)
-                    Text(if (granted) "Shown in the clipboard panel, tap to insert" else "Allow photo access to paste screenshots from the keyboard", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr(R.string.recent_photos), fontSize = 16.sp)
+                    Text(if (granted) tr(R.string.recent_photos_on) else tr(R.string.recent_photos_off), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (!granted) FilledTonalButton(onClick = { launcher.launch(com.vis.expressivekeyboard.data.RecentImages.permission()); granted = true }) { Text("Allow") }
+                if (!granted) FilledTonalButton(onClick = { launcher.launch(com.vis.expressivekeyboard.data.RecentImages.permission()); granted = true }) { Text(tr(R.string.allow)) }
             }
         }
-        item { SwitchRow("Clipboard history", "Keep recent copies, including images, in the clipboard panel", Prefs.clipboardHistory) }
+        item { SwitchRow(tr(R.string.clip_history), tr(R.string.clip_history_sub), Prefs.clipboardHistory) }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Saved items", fontSize = 16.sp)
-                    Text("${com.vis.expressivekeyboard.data.ClipboardStore.items.size} items, pinned items are kept", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr(R.string.saved_items), fontSize = 16.sp)
+                    Text(tr(R.string.saved_items_count, com.vis.expressivekeyboard.data.ClipboardStore.items.size), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                TextButton(onClick = { com.vis.expressivekeyboard.data.ClipboardStore.clearUnpinned() }) { Text("Clear") }
+                TextButton(onClick = { com.vis.expressivekeyboard.data.ClipboardStore.clearUnpinned() }) { Text(tr(R.string.clear)) }
             }
         }
     }
@@ -729,7 +737,7 @@ internal fun ClipboardPage() {
 
 // --------------------------------------------------------------- AI
 
-internal fun fmtSize(b: Long): String = if (b > 1_000_000_000) "%.1f GB".format(b / 1e9) else "${b / 1_000_000} MB"
+internal fun fmtSize(b: Long): String = if (b > 1_000_000_000) tr(R.string.size_gb, b / 1e9) else tr(R.string.size_mb, b / 1_000_000)
 
 @Composable
 internal fun AdaptiveKeysGroup() {
@@ -739,23 +747,22 @@ internal fun AdaptiveKeysGroup() {
     val on = Prefs.adaptiveKeys.value
     val learned = ak.learnedKeys()
     val fixes = ak.corrections()
-    SectionTitle("Experimental")
+    SectionTitle(tr(R.string.experimental))
     Group {
         item {
             SwitchRow(
-                "Adaptive key layout",
-                "Learns where you miss keys from the typos you fix, right away or later, and slowly moves each key's " +
-                    "target to where your finger really lands. Stays on this device.",
+                tr(R.string.adaptive),
+                tr(R.string.adaptive_sub),
                 Prefs.adaptiveKeys,
             )
         }
         if (on || learned > 0) item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (learned == 0) "Nothing learned yet. Just type normally." else "$fixes fixes learned across $learned keys",
+                    if (learned == 0) tr(R.string.nothing_learned) else tr(R.string.fixes_learned, fixes, learned),
                     fontSize = 13.sp, color = cs.onSurfaceVariant, modifier = Modifier.weight(1f),
                 )
-                if (learned > 0) TextButton(onClick = { ak.reset() }) { Text("Reset") }
+                if (learned > 0) TextButton(onClick = { ak.reset() }) { Text(tr(R.string.reset)) }
             }
         }
     }
@@ -776,11 +783,10 @@ internal fun AiGroup() {
         Group {
             item {
                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                    Text("Not available on this device", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr(R.string.ai_unsupported), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "The on-device AI runtime (LiteRT-LM) only supports 64-bit phones. Typing, suggestions, glide typing " +
-                            "and voice typing all work normally.",
+                        tr(R.string.ai_unsupported_sub),
                         fontSize = 13.sp, color = cs.onSurfaceVariant,
                     )
                 }
@@ -800,12 +806,12 @@ internal fun AiGroup() {
                         Text(AiEngine.modelDisplayName(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                         Text(
                             when (state) {
-                                AiState.NO_MODEL -> "Download a model below to enable AI corrections"
-                                AiState.DOWNLOADING -> "Downloading… ${(AiEngine.progress.floatValue * 100).toInt()}%"
-                                AiState.IMPORTING -> "Importing… ${(AiEngine.progress.floatValue * 100).toInt()}%"
-                                AiState.LOADING -> "Loading into memory…"
-                                AiState.READY -> "Loaded · runs fully offline"
-                                AiState.IDLE -> "Installed · loads on demand"
+                                AiState.NO_MODEL -> tr(R.string.ai_no_model)
+                                AiState.DOWNLOADING -> tr(R.string.downloading_pct, (AiEngine.progress.floatValue * 100).toInt())
+                                AiState.IMPORTING -> tr(R.string.importing_pct, (AiEngine.progress.floatValue * 100).toInt())
+                                AiState.LOADING -> tr(R.string.loading_memory)
+                                AiState.READY -> tr(R.string.ai_ready)
+                                AiState.IDLE -> tr(R.string.ai_idle)
                                 AiState.ERROR -> AiEngine.message.value
                             },
                             fontSize = 13.sp, color = cs.onSurfaceVariant,
@@ -816,7 +822,7 @@ internal fun AiGroup() {
                 if (state == AiState.DOWNLOADING || state == AiState.IMPORTING) {
                     Spacer(Modifier.height(14.dp))
                     LinearWavyProgressIndicator(progress = { AiEngine.progress.floatValue }, modifier = Modifier.fillMaxWidth())
-                    if (state == AiState.DOWNLOADING) TextButton(onClick = { AiEngine.cancelDownload() }) { Text("Cancel download") }
+                    if (state == AiState.DOWNLOADING) TextButton(onClick = { AiEngine.cancelDownload() }) { Text(tr(R.string.cancel_download)) }
                 }
             }
         }
@@ -837,10 +843,10 @@ internal fun AiGroup() {
                         Text("${m.description} · ${fmtSize(m.sizeBytes)}", fontSize = 13.sp, color = cs.onSurfaceVariant)
                     }
                     when {
-                        isInstalled && !active -> FilledTonalButton(onClick = { AiEngine.selectModel(file) }) { Text("Use") }
-                        isInstalled -> IconButton(onClick = { AiEngine.deleteModel(file) }) { Icon(Sym.Delete, "Delete") }
+                        isInstalled && !active -> FilledTonalButton(onClick = { AiEngine.selectModel(file) }) { Text(tr(R.string.use)) }
+                        isInstalled -> IconButton(onClick = { AiEngine.deleteModel(file) }) { Icon(Sym.Delete, tr(R.string.delete)) }
                         else -> FilledTonalButton(onClick = { AiEngine.startDownload(m) }, enabled = state != AiState.DOWNLOADING) {
-                            Icon(Sym.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Get")
+                            Icon(Sym.Download, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr(R.string.get))
                         }
                     }
                 }
@@ -852,65 +858,65 @@ internal fun AiGroup() {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(f.name, fontSize = 15.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
-                        Text("Imported · ${fmtSize(f.length())}", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                        Text(tr(R.string.imported_size, fmtSize(f.length())), fontSize = 13.sp, color = cs.onSurfaceVariant)
                     }
-                    if (!active) FilledTonalButton(onClick = { AiEngine.selectModel(f) }) { Text("Use") }
-                    IconButton(onClick = { AiEngine.deleteModel(f) }) { Icon(Sym.Delete, "Delete") }
+                    if (!active) FilledTonalButton(onClick = { AiEngine.selectModel(f) }) { Text(tr(R.string.use)) }
+                    IconButton(onClick = { AiEngine.deleteModel(f) }) { Icon(Sym.Delete, tr(R.string.delete)) }
                 }
             }
         }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Import a model file", fontSize = 16.sp)
-                    Text("Any LiteRT-LM .litertlm model (e.g. from huggingface.co/litert-community)", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                    Text(tr(R.string.import_model), fontSize = 16.sp)
+                    Text(tr(R.string.import_model_sub), fontSize = 13.sp, color = cs.onSurfaceVariant)
                 }
                 OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) {
-                    Icon(Sym.FileOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Import")
+                    Icon(Sym.FileOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr(R.string.import_btn))
                 }
             }
         }
     }
     Spacer(Modifier.height(10.dp))
     Group {
-        item { SwitchRow("AI features", "Master switch for on-device AI", Prefs.aiEnabled) }
+        item { SwitchRow(tr(R.string.ai_features), tr(R.string.ai_features_sub), Prefs.aiEnabled) }
         item {
             SwitchRow(
-                "Sentence-level correction",
-                "When you finish a sentence (. ! ?), the AI checks the whole sentence for grammar and context, not just single words",
+                tr(R.string.sentence_fix),
+                tr(R.string.sentence_fix_sub),
                 Prefs.aiSentenceFix, enabled = Prefs.aiEnabled.value,
             )
         }
         item {
             SwitchRow(
-                "Apply sentence fixes automatically",
-                "Otherwise the fix is offered as a chip you can tap. Either way you can undo.",
+                tr(R.string.sentence_auto),
+                tr(R.string.sentence_auto_sub),
                 Prefs.aiAutoApply, enabled = Prefs.aiEnabled.value && Prefs.aiSentenceFix.value,
             )
         }
         item {
             SwitchRow(
-                "AI next-word prediction",
-                "Adds a context-aware ✨ prediction to the suggestion strip after you pause (uses more battery)",
+                tr(R.string.ai_predict),
+                tr(R.string.ai_predict_sub),
                 Prefs.aiPredictions, enabled = Prefs.aiEnabled.value,
             )
         }
-        item { ChoiceRow("Run on", listOf("CPU", "GPU"), if (Prefs.aiBackend.value == "gpu") 1 else 0) { Prefs.aiBackend.value = if (it == 1) "gpu" else "cpu"; AiEngine.reset() } }
+        item { ChoiceRow(tr(R.string.run_on), listOf("CPU", "GPU"), if (Prefs.aiBackend.value == "gpu") 1 else 0) { Prefs.aiBackend.value = if (it == 1) "gpu" else "cpu"; AiEngine.reset() } }
         item {
             var open by remember { mutableStateOf(false) }
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).clickable { open = !open }) {
-                        Text("Diagnostics", fontSize = 16.sp)
-                        Text(if (open) "Tap to hide" else "Tap to show the AI log, or reset if it hangs", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                        Text(tr(R.string.diagnostics), fontSize = 16.sp)
+                        Text(if (open) tr(R.string.tap_hide) else tr(R.string.tap_show_log), fontSize = 13.sp, color = cs.onSurfaceVariant)
                     }
-                    TextButton(onClick = { AiEngine.reset() }) { Text("Reset AI") }
+                    TextButton(onClick = { AiEngine.reset() }) { Text(tr(R.string.reset_ai)) }
                 }
                 if (open) {
                     val clip = LocalContext.current.getSystemService(android.content.ClipboardManager::class.java)
-                    val text = AiEngine.diag.joinToString("\n").ifEmpty { "(no AI activity yet)" }
+                    val text = AiEngine.diag.joinToString("\n").ifEmpty { tr(R.string.no_ai_activity) }
                     Text(text, fontSize = 11.sp, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = cs.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-                    TextButton(onClick = { clip.setPrimaryClip(android.content.ClipData.newPlainText("AI log", text)) }) { Text("Copy log") }
+                    TextButton(onClick = { clip.setPrimaryClip(android.content.ClipData.newPlainText("AI log", text)) }) { Text(tr(R.string.copy_log)) }
                 }
             }
         }
@@ -940,7 +946,7 @@ private fun AiTestCard() {
     var ms by AiTestState.ms
     Surface(shape = RoundedCornerShape(24.dp), color = cs.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp)) {
-            Text("Test sentence correction", fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = cs.onSecondaryContainer)
+            Text(tr(R.string.ai_test), fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = cs.onSecondaryContainer)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(value = input, onValueChange = { input = it }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
@@ -953,19 +959,19 @@ private fun AiTestCard() {
                     AiEngine.workScope.launch {
                         val t0 = System.currentTimeMillis()
                         output = AiEngine.process(input, AiTask.FIX)
-                            ?: (AiEngine.message.value.ifEmpty { "No result" } + "\nModel said: " + AiEngine.lastRaw.value.ifEmpty { "(nothing)" })
+                            ?: (AiEngine.message.value.ifEmpty { tr(R.string.no_result) } + "\nModel said: " + AiEngine.lastRaw.value.ifEmpty { "(nothing)" })
                         ms = System.currentTimeMillis() - t0
                         busy = false
                     }
-                }) { Text("Fix it") }
+                }) { Text(tr(R.string.fix_it)) }
                 Spacer(Modifier.width(12.dp))
                 if (busy) LoadingIndicator(Modifier.size(36.dp))
-                if (!AiEngine.hasModel()) Text("Install a model first", fontSize = 13.sp, color = cs.onSecondaryContainer)
+                if (!AiEngine.hasModel()) Text(tr(R.string.install_model_first), fontSize = 13.sp, color = cs.onSecondaryContainer)
             }
             output?.let {
                 Spacer(Modifier.height(10.dp))
                 Text(it, fontSize = 15.sp, color = cs.onSecondaryContainer)
-                Text("${ms} ms (first run includes loading the model)", fontSize = 12.sp, color = cs.onSecondaryContainer.copy(alpha = 0.7f))
+                Text(tr(R.string.ai_test_ms, ms), fontSize = 12.sp, color = cs.onSecondaryContainer.copy(alpha = 0.7f))
             }
         }
     }
@@ -974,7 +980,7 @@ private fun AiTestCard() {
 @Composable
 internal fun AboutGroup() {
     UpdateGroup()
-    SectionTitle("About")
+    SectionTitle(tr(R.string.about))
     Group {
         item {
             Column(Modifier.fillMaxWidth().padding(18.dp)) {
@@ -982,16 +988,11 @@ internal fun AboutGroup() {
                 Text("by Visiuun · github.com/visiuun/expressive-keyboard", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Built with Jetpack Compose and Material 3 Expressive. Word prediction uses on-device statistical models " +
-                        "(frequency lists from OpenSubtitles via hermitdave/FrequencyWords, CC-BY-SA 4.0; word pairs from Tatoeba, CC-BY 2.0 FR). " +
-                        "Google Sans Flex and OpenDyslexic fonts: SIL Open Font License 1.1. " +
-                        "AI writing runs locally with Google LiteRT-LM (Qwen3.5 Apache-2.0, Gemma 4 Apache-2.0, LFM2.5 LFM Open License). " +
-                        "Voice typing runs locally with sherpa-onnx (Parakeet TDT v3 CC-BY-4.0, Whisper MIT). Nothing you type or say leaves your device; " +
-                        "the only network requests are model downloads you start and the update check against GitHub.",
+                    tr(R.string.about_text),
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("Licensed CC BY-NC 4.0: free for non-commercial use with credit.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tr(R.string.license_text), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

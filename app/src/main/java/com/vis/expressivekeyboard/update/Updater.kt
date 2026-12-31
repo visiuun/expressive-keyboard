@@ -1,5 +1,6 @@
 package com.vis.expressivekeyboard.update
 
+import com.vis.expressivekeyboard.data.tr
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -74,7 +75,7 @@ object Updater {
                     if (notify) notifyAvailable(rel)
                 } else state.value = UpdateState.UP_TO_DATE
             }.onFailure {
-                message.value = "Couldn't reach GitHub (${it.message ?: it.javaClass.simpleName})"
+                message.value = tr(R.string.github_failed, it.message ?: it.javaClass.simpleName)
                 state.value = UpdateState.ERROR
             }
         }
@@ -129,7 +130,7 @@ object Updater {
         val rel = latest.value ?: return
         if (state.value == UpdateState.DOWNLOADING || state.value == UpdateState.INSTALLING) return
         if (!activity.packageManager.canRequestPackageInstalls()) {
-            message.value = "Allow Expressive Keyboard to install apps, then tap Update again."
+            message.value = tr(R.string.allow_install)
             activity.startActivity(
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -147,7 +148,7 @@ object Updater {
                 }
             }
             result.onSuccess { state.value = UpdateState.INSTALLING }
-                .onFailure { fail("Update failed: ${it.message ?: it.javaClass.simpleName}") }
+                .onFailure { fail(tr(R.string.update_failed, it.message ?: it.javaClass.simpleName)) }
         }
     }
 
@@ -216,7 +217,7 @@ object Updater {
         if (Build.VERSION.SDK_INT >= 33 &&
             ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, tr(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(
             ctx, 0,
             Intent(ctx, SettingsActivity::class.java).putExtra("page", "about").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -224,8 +225,8 @@ object Updater {
         )
         val n = android.app.Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.sym_download)
-            .setContentTitle("Expressive Keyboard ${rel.version} is available")
-            .setContentText("Tap to update")
+            .setContentTitle(tr(R.string.notif_title, rel.version))
+            .setContentText(tr(R.string.notif_text))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
@@ -243,9 +244,9 @@ class UpdateReceiver : BroadcastReceiver() {
                 confirm?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.let { context.startActivity(it) }
             }
             PackageInstaller.STATUS_SUCCESS -> Unit
-            PackageInstaller.STATUS_FAILURE_ABORTED -> Updater.fail("Update cancelled.")
+            PackageInstaller.STATUS_FAILURE_ABORTED -> Updater.fail(tr(R.string.update_cancelled))
             PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                Updater.fail("This install was signed with a different key. Uninstall it and install the APK from GitHub once.")
+                Updater.fail(tr(R.string.update_conflict))
             else -> Updater.fail("Update failed (${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: status})")
         }
     }

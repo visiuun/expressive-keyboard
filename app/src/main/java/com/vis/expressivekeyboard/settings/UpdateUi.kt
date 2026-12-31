@@ -1,5 +1,7 @@
 package com.vis.expressivekeyboard.settings
 
+import com.vis.expressivekeyboard.data.tr
+import com.vis.expressivekeyboard.R
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -56,9 +58,9 @@ internal fun UpdateCard() {
                 }
                 Spacer(Modifier.width(14.dp))
                 Column {
-                    Text("Update available", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr(R.string.update_available), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "Version ${rel.version} · you have ${Updater.currentVersion}",
+                        tr(R.string.version_have, rel.version, Updater.currentVersion),
                         fontSize = 14.sp, color = cs.onSecondaryContainer.copy(alpha = 0.8f),
                     )
                 }
@@ -76,19 +78,19 @@ private fun UpdateAction() {
     val rel = Updater.latest.value
     when (Updater.state.value) {
         UpdateState.DOWNLOADING -> {
-            Text("Downloading… ${(Updater.progress.floatValue * 100).toInt()}%", fontSize = 14.sp)
+            Text(tr(R.string.downloading_pct, (Updater.progress.floatValue * 100).toInt()), fontSize = 14.sp)
             Spacer(Modifier.height(8.dp))
             LinearWavyProgressIndicator(progress = { Updater.progress.floatValue }, modifier = Modifier.fillMaxWidth())
         }
-        UpdateState.INSTALLING -> Text("Confirm the install in the system dialog.", fontSize = 14.sp)
+        UpdateState.INSTALLING -> Text(tr(R.string.confirm_install), fontSize = 14.sp)
         else -> if (rel != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { Updater.install(ctx) }, modifier = Modifier.weight(1f).height(52.dp)) {
-                Text("Update now" + if (rel.apkSize > 0) " (${fmtSize(rel.apkSize)})" else "", fontSize = 15.sp)
+                Text(tr(R.string.update_now) + if (rel.apkSize > 0) " (${fmtSize(rel.apkSize)})" else "", fontSize = 15.sp)
             }
             if (rel.page.isNotEmpty()) OutlinedButton(
                 onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(rel.page)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
                 modifier = Modifier.height(52.dp),
-            ) { Text("What's new") }
+            ) { Text(tr(R.string.whats_new)) }
         }
     }
     if (Updater.message.value.isNotEmpty()) {
@@ -111,19 +113,19 @@ internal fun UpdateGroup() {
                         Text(
                             when (state) {
                                 UpdateState.AVAILABLE, UpdateState.DOWNLOADING, UpdateState.INSTALLING ->
-                                    "Version ${Updater.latest.value?.version} is available"
-                                UpdateState.UP_TO_DATE -> "You're up to date"
-                                UpdateState.CHECKING -> "Checking for updates…"
-                                UpdateState.ERROR -> "Couldn't check for updates"
-                                UpdateState.IDLE -> "Updates"
+                                    tr(R.string.version_available, Updater.latest.value?.version ?: "")
+                                UpdateState.UP_TO_DATE -> tr(R.string.up_to_date)
+                                UpdateState.CHECKING -> tr(R.string.checking_updates)
+                                UpdateState.ERROR -> tr(R.string.check_failed)
+                                UpdateState.IDLE -> tr(R.string.updates)
                             },
                             fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
                         )
-                        Text("Installed: ${Updater.currentVersion}", fontSize = 13.sp, color = cs.onSurfaceVariant)
+                        Text(tr(R.string.installed_version, Updater.currentVersion), fontSize = 13.sp, color = cs.onSurfaceVariant)
                     }
                     if (state == UpdateState.CHECKING) LoadingIndicator(Modifier.size(36.dp))
                     else if (state != UpdateState.DOWNLOADING && state != UpdateState.INSTALLING)
-                        TextButton(onClick = { Updater.check() }) { Text("Check now") }
+                        TextButton(onClick = { Updater.check() }) { Text(tr(R.string.check_now)) }
                 }
                 if (state == UpdateState.AVAILABLE || state == UpdateState.DOWNLOADING || state == UpdateState.INSTALLING) {
                     Spacer(Modifier.height(14.dp))
@@ -135,8 +137,8 @@ internal fun UpdateGroup() {
         }
         item {
             SwitchRow(
-                "Check for updates automatically",
-                "Once a day, from GitHub releases. You get a notification when a new version is out.",
+                tr(R.string.auto_update),
+                tr(R.string.auto_update_sub),
                 Prefs.autoUpdate,
             )
         }
@@ -144,8 +146,8 @@ internal fun UpdateGroup() {
             ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Allow notifications to hear about updates", fontSize = 14.sp, modifier = Modifier.weight(1f))
-                TextButton(onClick = { notifyLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Allow") }
+                Text(tr(R.string.allow_notif), fontSize = 14.sp, modifier = Modifier.weight(1f))
+                TextButton(onClick = { notifyLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text(tr(R.string.allow)) }
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.vis.expressivekeyboard.ui
 
+import com.vis.expressivekeyboard.data.tr
+import com.vis.expressivekeyboard.R
 import com.vis.expressivekeyboard.data.AdaptiveKeys
 import com.vis.expressivekeyboard.engine.KeyBox
 import com.vis.expressivekeyboard.engine.KeyGeometry
@@ -42,6 +44,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,7 +76,9 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -82,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vis.expressivekeyboard.data.ClipboardStore
 import com.vis.expressivekeyboard.data.Prefs
+import com.vis.expressivekeyboard.data.Tool
 import com.vis.expressivekeyboard.engine.GestureDecoder
 import com.vis.expressivekeyboard.keyboard.AiChip
 import com.vis.expressivekeyboard.keyboard.FieldKind
@@ -167,10 +173,10 @@ private fun OneHandedWrapper(controller: KeyboardController, content: @Composabl
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 IconButton(onClick = { Prefs.oneHanded.value = 0 }) {
-                    Icon(Sym.OpenInFull, "Exit one-handed", tint = kc.funcText)
+                    Icon(Sym.OpenInFull, tr(R.string.exit_one_handed), tint = kc.funcText)
                 }
                 IconButton(onClick = { Prefs.oneHanded.value = if (side == 1) 2 else 1 }) {
-                    Icon(Sym.SwapHoriz, "Switch side", tint = kc.funcText)
+                    Icon(Sym.SwapHoriz, tr(R.string.switch_side), tint = kc.funcText)
                 }
             }
         }
@@ -230,7 +236,7 @@ private fun StripToggle(controller: KeyboardController, open: Boolean) {
             .combinedClickable(onClick = { controller.forceToolbar = !open }),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(if (open) Sym.ChevronLeft else Sym.ChevronRight, "Toolbar", tint = kc.funcText, modifier = Modifier.size(22.dp))
+        Icon(if (open) Sym.ChevronLeft else Sym.ChevronRight, tr(R.string.toolbar), tint = kc.funcText, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -256,28 +262,59 @@ private fun SuggestionRow(controller: KeyboardController) {
     }
     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         StripToggle(controller, open = false)
-        slots.forEachIndexed { i, item ->
-            if (i > 0 && item != null && slots[i - 1] != null) {
-                Box(Modifier.width(1.dp).height(20.dp).background(kc.stripText.copy(alpha = 0.15f)))
-            }
-            if (item == null) {
-                Spacer(Modifier.weight(1f))
-            } else {
-                SuggestionCell(item.copy(text = controller.displayText(item)), Modifier.weight(1f).fillMaxHeight(), onClick = {
-                    controller.feedback(view, null); controller.pickSuggestion(item)
-                }, onLong = { if (item.type != StripType.LITERAL) controller.blockSuggestion(item) })
+        val measurer = rememberTextMeasurer()
+        val base = LocalTextStyle.current
+        val density = LocalDensity.current
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
+            val total = constraints.maxWidth.toFloat()
+            val shown = slots.map { it?.copy(text = controller.displayText(it)) }
+            // a little spare room, so rounding never cuts a word that fits
+            val needs = shown.map { if (it == null) 0f else with(density) { (stripPadding(it.type) + 2.dp).toPx() } }
+            val texts = shown.map { if (it == null) 0f else measurer.measure(stripText(it), base.merge(stripStyle(it.type, 1f)), maxLines = 1, softWrap = false).size.width.toFloat() }
+            val scale = StripFit.scale(texts, total - needs.sum())
+            val widths = StripFit.widths(needs.indices.map { needs[it] + texts[it] * scale }, total)
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                shown.forEachIndexed { i, item ->
+                    val w = with(density) { widths[i].toDp() }
+                    if (item == null) { Spacer(Modifier.width(w)); return@forEachIndexed }
+                    Box(Modifier.width(w).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
+                        SuggestionCell(item, scale, Modifier.fillMaxSize(), onClick = {
+                            controller.feedback(view, null); slots[i]?.let { controller.pickSuggestion(it) }
+                        }, onLong = { slots[i]?.let { if (it.type != StripType.LITERAL) controller.blockSuggestion(it) } })
+                        if (i > 0 && shown[i - 1] != null) Box(Modifier.width(1.dp).height(20.dp).background(kc.stripText.copy(alpha = 0.15f)))
+                    }
+                }
             }
         }
-        Box(
+        // no microphone here if it was taken off the toolbar: more room for words
+        if (Tool.VOICE !in Tool.shown()) Spacer(Modifier.width(6.dp)) else Box(
             Modifier.padding(end = 6.dp).size(36.dp).clip(CircleShape)
                 .combinedClickable(onClick = { controller.openPanel(Panel.VOICE) }),
             contentAlignment = Alignment.Center,
-        ) { Icon(Sym.Mic, "Voice typing", tint = kc.stripText.copy(alpha = 0.8f), modifier = Modifier.size(20.dp)) }
+        ) { Icon(Sym.Mic, tr(R.string.voice_typing), tint = kc.stripText.copy(alpha = 0.8f), modifier = Modifier.size(20.dp)) }
     }
 }
 
+private fun stripText(item: StripItem) = if (item.type == StripType.LITERAL) "“${item.text}”" else item.text
+
+/** The text style of a suggestion. The strip is measured with it, so it has to be all there is. */
+private fun stripStyle(type: StripType, scale: Float): TextStyle = when (type) {
+    StripType.AUTO -> TextStyle(fontWeight = FontWeight.Bold, fontSize = 17.sp * scale)
+    StripType.AI -> TextStyle(fontWeight = FontWeight.Medium, fontSize = 17.sp * scale)
+    StripType.LITERAL -> TextStyle(fontSize = 16.sp * scale)
+    StripType.EMOJI -> TextStyle(fontSize = 22.sp)
+    else -> TextStyle(fontSize = 17.sp * scale, fontFamily = keyFontFamily(Prefs.keyFont.value))
+}
+
+/** What a suggestion needs around its text: the gap between cells, and the pill or icon of its type. */
+private fun stripPadding(type: StripType): Dp = when (type) {
+    StripType.AUTO -> 4.dp + 16.dp
+    StripType.AI -> 12.dp + 18.dp
+    else -> 12.dp
+}
+
 @Composable
-private fun SuggestionCell(item: StripItem, modifier: Modifier, onClick: () -> Unit, onLong: () -> Unit) {
+private fun SuggestionCell(item: StripItem, scale: Float, modifier: Modifier, onClick: () -> Unit, onLong: () -> Unit) {
     val kc = LocalKeyColors.current
     val cs = MaterialTheme.colorScheme
     Box(
@@ -287,20 +324,24 @@ private fun SuggestionCell(item: StripItem, modifier: Modifier, onClick: () -> U
             .combinedClickable(onClick = onClick, onLongClick = onLong),
         contentAlignment = Alignment.Center,
     ) {
+        // words that start the same are told apart by their endings, so a word that's still too long loses its middle
+        @Composable
+        fun Word(color: Color) = Text(
+            stripText(item), color = color, style = LocalTextStyle.current.merge(stripStyle(item.type, scale)),
+            maxLines = 1, softWrap = false, overflow = TextOverflow.MiddleEllipsis,
+        )
         when (item.type) {
             StripType.AUTO -> Box(
-                Modifier.clip(RoundedCornerShape(12.dp)).background(cs.primaryContainer).padding(horizontal = 12.dp, vertical = 6.dp),
-            ) {
-                Text(item.text, color = cs.onPrimaryContainer, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+                Modifier.clip(RoundedCornerShape(12.dp)).background(cs.primaryContainer).padding(horizontal = 8.dp, vertical = 6.dp),
+            ) { Word(cs.onPrimaryContainer) }
             StripType.AI -> Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Sym.AutoAwesome, null, tint = cs.primary, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(item.text, color = cs.primary, fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Word(cs.primary)
             }
-            StripType.LITERAL -> Text("“${item.text}”", color = kc.stripText.copy(alpha = 0.8f), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            StripType.EMOJI -> Text(item.text, fontSize = 22.sp)
-            else -> Text(item.text, color = kc.stripText, fontSize = 17.sp, fontFamily = keyFontFamily(Prefs.keyFont.value), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            StripType.LITERAL -> Word(kc.stripText.copy(alpha = 0.8f))
+            StripType.EMOJI -> Word(Color.Unspecified)
+            else -> Word(kc.stripText)
         }
     }
 }
@@ -343,29 +384,56 @@ private fun AiButton(controller: KeyboardController) {
                 .clip(MaterialShapes.Cookie9Sided.toShape())
                 .background(if (active) cs.primary else cs.tertiaryContainer),
         )
-        Icon(Sym.AutoAwesome, "AI writing tools", tint = if (active) cs.onPrimary else cs.onTertiaryContainer, modifier = Modifier.size(20.dp))
+        Icon(Sym.AutoAwesome, tr(R.string.ai_tools), tint = if (active) cs.onPrimary else cs.onTertiaryContainer, modifier = Modifier.size(20.dp))
     }
 }
 
 @Composable
+internal fun toolIcon(tool: Tool): ImageVector = when (tool) {
+    Tool.AI -> Sym.AutoAwesome
+    Tool.VOICE -> Sym.Mic
+    Tool.EMOJI -> Sym.Mood
+    Tool.CLIPBOARD -> Sym.ContentPaste
+    Tool.ONE_HANDED -> Sym.BackHand
+    Tool.SETTINGS -> Sym.Settings
+    Tool.HIDE -> Sym.KeyboardHide
+}
+
+internal fun toolName(tool: Tool): String = tr(
+    when (tool) {
+        Tool.AI -> R.string.ai_tools
+        Tool.VOICE -> R.string.voice_typing
+        Tool.EMOJI -> R.string.tool_emoji
+        Tool.CLIPBOARD -> R.string.clipboard
+        Tool.ONE_HANDED -> R.string.tool_one_handed
+        Tool.SETTINGS -> R.string.settings
+        Tool.HIDE -> R.string.hide_keyboard
+    },
+)
+
+@Composable
 private fun Toolbar(controller: KeyboardController) {
-    val kc = LocalKeyColors.current
     val hasSuggestions = controller.strip.isNotEmpty() && controller.panel == Panel.KEYS
     Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         if (controller.forceToolbar && hasSuggestions) StripToggle(controller, open = true) else Spacer(Modifier.width(4.dp))
-        AiButton(controller)
-        ToolButton(Sym.Mic, "Voice typing", controller.panel == Panel.VOICE) { controller.openPanel(Panel.VOICE) }
-        ToolButton(Sym.Mood, "Emoji", controller.panel == Panel.EMOJI) { controller.openPanel(Panel.EMOJI) }
-        ToolButton(Sym.ContentPaste, "Clipboard", controller.panel == Panel.CLIPBOARD) { controller.openPanel(Panel.CLIPBOARD) }
-        ToolButton(Sym.BackHand, "One-handed", Prefs.oneHanded.value != 0) {
-            Prefs.oneHanded.value = if (Prefs.oneHanded.value == 0) 2 else 0
-            if (controller.panel != Panel.KEYS) controller.panel = Panel.KEYS
+        val tools = Tool.shown()
+        tools.forEachIndexed { i, tool ->
+            // "hide" at the end sits at the edge of the keyboard, where the thumb expects it
+            if (tool == Tool.HIDE && i == tools.lastIndex) Spacer(Modifier.weight(1f))
+            when (tool) {
+                Tool.AI -> AiButton(controller)
+                Tool.VOICE -> ToolButton(toolIcon(tool), toolName(tool), controller.panel == Panel.VOICE) { controller.openPanel(Panel.VOICE) }
+                Tool.EMOJI -> ToolButton(toolIcon(tool), toolName(tool), controller.panel == Panel.EMOJI) { controller.openPanel(Panel.EMOJI) }
+                Tool.CLIPBOARD -> ToolButton(toolIcon(tool), toolName(tool), controller.panel == Panel.CLIPBOARD) { controller.openPanel(Panel.CLIPBOARD) }
+                Tool.ONE_HANDED -> ToolButton(toolIcon(tool), toolName(tool), Prefs.oneHanded.value != 0) {
+                    Prefs.oneHanded.value = if (Prefs.oneHanded.value == 0) 2 else 0
+                    if (controller.panel != Panel.KEYS) controller.panel = Panel.KEYS
+                }
+                Tool.SETTINGS -> ToolButton(toolIcon(tool), toolName(tool)) { controller.openSettings() }
+                Tool.HIDE -> ToolButton(toolIcon(tool), toolName(tool)) { controller.hideKeyboard() }
+            }
         }
-        ToolButton(Sym.Settings, "Settings") { controller.openSettings() }
-        Spacer(Modifier.weight(1f))
-        ToolButton(Sym.KeyboardHide, "Hide keyboard") { controller.hideKeyboard() }
         Spacer(Modifier.width(4.dp))
-        @Suppress("UNUSED_EXPRESSION") kc
     }
 }
 
@@ -395,16 +463,16 @@ private fun AiChipRow(controller: KeyboardController) {
             }
             Spacer(Modifier.width(8.dp))
             val text = when (chip.kind) {
-                AiChip.Kind.WORKING -> "Checking sentence…"
+                AiChip.Kind.WORKING -> tr(R.string.chip_checking)
                 AiChip.Kind.SUGGEST -> chip.result
-                AiChip.Kind.UNDO -> "Sentence fixed · tap to undo"
-                AiChip.Kind.OK -> "Sentence looks good"
-                AiChip.Kind.ERROR -> "AI unavailable"
+                AiChip.Kind.UNDO -> tr(R.string.chip_fixed)
+                AiChip.Kind.OK -> tr(R.string.chip_ok)
+                AiChip.Kind.ERROR -> tr(R.string.chip_error)
             }
             Text(text, color = fg, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
         IconButton(onClick = { controller.dismissChip() }) {
-            Icon(Sym.Close, "Dismiss", tint = cs.onSurfaceVariant)
+            Icon(Sym.Close, tr(R.string.dismiss), tint = cs.onSurfaceVariant)
         }
     }
 }
@@ -426,10 +494,10 @@ private fun ClipRow(controller: KeyboardController) {
             ) {
                 MediaThumb(shot.uri, Modifier.size(width = 48.dp, height = 28.dp).clip(RoundedCornerShape(14.dp)))
                 Spacer(Modifier.width(8.dp))
-                Text(if (shot.name.contains("screenshot", true)) "Paste screenshot" else "Paste photo", color = cs.onSecondaryContainer, fontSize = 15.sp)
+                Text(if (shot.name.contains("screenshot", true)) tr(R.string.paste_screenshot) else tr(R.string.paste_photo), color = cs.onSecondaryContainer, fontSize = 15.sp)
             }
             Spacer(Modifier.weight(0.01f))
-            IconButton(onClick = { controller.dismissShot() }) { Icon(Sym.Close, "Dismiss", tint = cs.onSurfaceVariant) }
+            IconButton(onClick = { controller.dismissShot() }) { Icon(Sym.Close, tr(R.string.dismiss), tint = cs.onSurfaceVariant) }
         }
         return
     }
@@ -449,7 +517,7 @@ private fun ClipRow(controller: KeyboardController) {
             if (clip.isImage) {
                 ClipThumb(clip.imagePath!!, Modifier.size(width = 48.dp, height = 28.dp).clip(RoundedCornerShape(14.dp)))
                 Spacer(Modifier.width(8.dp))
-                Text("Paste image", color = cs.onSecondaryContainer, fontSize = 15.sp)
+                Text(tr(R.string.paste_image), color = cs.onSecondaryContainer, fontSize = 15.sp)
             } else {
                 Icon(Sym.ContentPaste, null, tint = cs.onSecondaryContainer, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
@@ -457,7 +525,7 @@ private fun ClipRow(controller: KeyboardController) {
             }
         }
         Spacer(Modifier.weight(0.01f))
-        IconButton(onClick = { ClipboardStore.freshClip.value = null }) { Icon(Sym.Close, "Dismiss", tint = cs.onSurfaceVariant) }
+        IconButton(onClick = { ClipboardStore.freshClip.value = null }) { Icon(Sym.Close, tr(R.string.dismiss), tint = cs.onSurfaceVariant) }
     }
 }
 
@@ -1022,9 +1090,9 @@ private fun KeyLabel(controller: KeyboardController, key: Key, fg: Color, shift:
         }
         KeyType.SHIFT -> Icon(
             when (shift) { Shift.OFF -> Sym.Shift; Shift.ONCE -> Sym.ShiftFilled; Shift.LOCK -> Sym.ShiftLock },
-            "Shift", tint = fg, modifier = Modifier.size(24.dp),
+            tr(R.string.key_shift), tint = fg, modifier = Modifier.size(24.dp),
         )
-        KeyType.DELETE -> Icon(Sym.Backspace, "Delete", tint = fg, modifier = Modifier.size(22.dp))
+        KeyType.DELETE -> Icon(Sym.Backspace, tr(R.string.delete), tint = fg, modifier = Modifier.size(22.dp))
         KeyType.ENTER -> {
             val icon = if (controller.panel == Panel.EMOJI_SEARCH) Sym.Search else if (controller.enterIsNewline) Sym.KeyboardReturn else when (controller.enterAction) {
                 EditorInfo.IME_ACTION_SEARCH -> Sym.Search
@@ -1034,7 +1102,7 @@ private fun KeyLabel(controller: KeyboardController, key: Key, fg: Color, shift:
                 EditorInfo.IME_ACTION_DONE -> Sym.Check
                 else -> Sym.KeyboardReturn
             }
-            Icon(icon, "Enter", tint = fg, modifier = Modifier.size(24.dp))
+            Icon(icon, tr(R.string.key_enter), tint = fg, modifier = Modifier.size(24.dp))
         }
         KeyType.SPACE -> {
             if (controller.mode == Mode.ALPHA) {
@@ -1045,7 +1113,7 @@ private fun KeyLabel(controller: KeyboardController, key: Key, fg: Color, shift:
                 )
             }
         }
-        KeyType.EMOJI -> Icon(Sym.Mood, "Emoji", tint = fg, modifier = Modifier.size(22.dp))
+        KeyType.EMOJI -> Icon(Sym.Mood, tr(R.string.tool_emoji), tint = fg, modifier = Modifier.size(22.dp))
         else -> Text(key.label, color = fg, fontSize = 15.sp, fontWeight = FontWeight.Medium)
     }
 }
@@ -1159,9 +1227,9 @@ private fun PopupOverlay(handler: TouchHandler) {
             ) {
                 if (opt.isEmpty()) return@Box
                 when (opt) {
-                    "{settings}" -> Icon(Sym.Settings, "Settings", tint = if (selected) cs.onPrimary else kc.popupText)
-                    "{clipboard}" -> Icon(Sym.ContentPaste, "Clipboard", tint = if (selected) cs.onPrimary else kc.popupText)
-                    "{emoji}" -> Icon(Sym.Mood, "Emoji", tint = if (selected) cs.onPrimary else kc.popupText)
+                    "{settings}" -> Icon(Sym.Settings, tr(R.string.settings), tint = if (selected) cs.onPrimary else kc.popupText)
+                    "{clipboard}" -> Icon(Sym.ContentPaste, tr(R.string.clipboard), tint = if (selected) cs.onPrimary else kc.popupText)
+                    "{emoji}" -> Icon(Sym.Mood, tr(R.string.tool_emoji), tint = if (selected) cs.onPrimary else kc.popupText)
                     else -> Text(opt, color = if (selected) cs.onPrimary else kc.popupText, fontSize = if (opt.length > 2) 15.sp else 22.sp)
                 }
             }

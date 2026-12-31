@@ -1,5 +1,7 @@
 package com.vis.expressivekeyboard.ui
 
+import com.vis.expressivekeyboard.data.tr
+import com.vis.expressivekeyboard.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -82,6 +84,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+private val groupNames = mapOf(
+    "Recent" to R.string.emoji_recent, "Smileys & Emotion" to R.string.emoji_smileys, "People & Body" to R.string.emoji_people,
+    "Animals & Nature" to R.string.emoji_nature, "Food & Drink" to R.string.emoji_food, "Travel & Places" to R.string.emoji_travel,
+    "Activities" to R.string.emoji_activities, "Objects" to R.string.emoji_objects, "Symbols" to R.string.emoji_symbols,
+    "Flags" to R.string.emoji_flags,
+)
+
+private fun groupName(id: String) = groupNames[id]?.let { tr(it) } ?: id
+
 private val groupIcons: Map<String, Int> = mapOf(
     "Smileys & Emotion" to com.vis.expressivekeyboard.R.drawable.sym_mood,
     "People & Body" to com.vis.expressivekeyboard.R.drawable.sym_emoji_people,
@@ -130,7 +141,7 @@ private fun PanelBottomBar(controller: KeyboardController, middle: @Composable (
         ) { Text("ABC", color = kc.funcText, fontWeight = FontWeight.Bold) }
         Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { middle() }
         RepeatKey(controller, Modifier.fillMaxHeight().width(72.dp).clip(RoundedCornerShape(20.dp)).background(kc.func)) {
-            Icon(Sym.Backspace, "Delete", tint = kc.funcText)
+            Icon(Sym.Backspace, tr(R.string.delete), tint = kc.funcText)
         }
     }
 }
@@ -171,7 +182,7 @@ fun EmojiPanel(controller: KeyboardController) {
         if (query.isNotBlank()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (results.isEmpty()) {
-                    Text("No emoji found", color = kc.stripText.copy(alpha = 0.7f), modifier = Modifier.align(Alignment.Center))
+                    Text(tr(R.string.no_emoji), color = kc.stripText.copy(alpha = 0.7f), modifier = Modifier.align(Alignment.Center))
                 } else {
                     LazyVerticalGrid(columns = GridCells.Adaptive(46.dp), modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp)) {
                         items(results.size, key = { "s_${results[it].value}" }) { i ->
@@ -203,7 +214,7 @@ fun EmojiPanel(controller: KeyboardController) {
                 ) {
                     Icon(
                         androidx.compose.ui.graphics.vector.ImageVector.vectorResource(if (name == "Recent") com.vis.expressivekeyboard.R.drawable.sym_schedule else groupIcons[name] ?: com.vis.expressivekeyboard.R.drawable.sym_emoji_symbols),
-                        name, tint = if (selected) cs.onSecondaryContainer else kc.stripText.copy(alpha = 0.7f),
+                        groupName(name), tint = if (selected) cs.onSecondaryContainer else kc.stripText.copy(alpha = 0.7f),
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -220,7 +231,7 @@ fun EmojiPanel(controller: KeyboardController) {
                 ) {
                     fun header(title: String) {
                         item(span = { GridItemSpan(maxLineSpan) }, key = "h_$title") {
-                            Text(title, color = cs.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 4.dp))
+                            Text(groupName(title), color = cs.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 4.dp))
                         }
                     }
                     if (recents.isNotEmpty()) {
@@ -265,7 +276,7 @@ private fun androidx.compose.foundation.layout.BoxScope.TonePicker(controller: K
                         contentAlignment = Alignment.Center,
                     ) { Text(t, fontSize = 26.sp) }
                 }
-                IconButton(onClick = onDone) { Icon(Sym.Close, "Close", tint = kc.popupText) }
+                IconButton(onClick = onDone) { Icon(Sym.Close, tr(R.string.close), tint = kc.popupText) }
             }
         }
     }
@@ -286,12 +297,12 @@ private fun EmojiSearchPill(controller: KeyboardController, query: String) {
         Icon(Sym.Search, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(
-            query.ifEmpty { "Search emoji" }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp,
+            query.ifEmpty { tr(R.string.search_emoji) }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 15.sp,
             color = if (query.isEmpty()) kc.stripText.copy(alpha = 0.6f) else cs.onSurface, modifier = Modifier.weight(1f),
         )
         if (query.isNotEmpty()) {
             IconButton(onClick = { controller.clearEmojiQuery() }, modifier = Modifier.size(32.dp)) {
-                Icon(Sym.Close, "Clear search", tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Icon(Sym.Close, tr(R.string.clear_search), tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
         }
     }
@@ -313,7 +324,7 @@ fun EmojiSearchBar(controller: KeyboardController) {
     )
     Row(Modifier.fillMaxSize().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { controller.endEmojiSearch(keepResults = false) }) {
-            Icon(Sym.ArrowBack, "Back to emoji", tint = kc.stripText)
+            Icon(Sym.ArrowBack, tr(R.string.back_to_emoji), tint = kc.stripText)
         }
         Row(
             Modifier.weight(1f).height(38.dp).clip(RoundedCornerShape(19.dp)).background(cs.surfaceContainerHighest).padding(start = 12.dp, end = 4.dp),
@@ -325,12 +336,12 @@ fun EmojiSearchBar(controller: KeyboardController) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (query.isNotEmpty()) Text(query, color = cs.onSurface, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     Box(Modifier.width(2.dp).height(18.dp).background(cs.primary.copy(alpha = caret)))
-                    if (query.isEmpty()) Text("Search emoji", color = kc.stripText.copy(alpha = 0.6f), fontSize = 15.sp, modifier = Modifier.padding(start = 2.dp))
+                    if (query.isEmpty()) Text(tr(R.string.search_emoji), color = kc.stripText.copy(alpha = 0.6f), fontSize = 15.sp, modifier = Modifier.padding(start = 2.dp))
                 }
             }
             if (query.isNotEmpty()) {
                 IconButton(onClick = { controller.clearEmojiQuery() }, modifier = Modifier.size(32.dp)) {
-                    Icon(Sym.Close, "Clear search", tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    Icon(Sym.Close, tr(R.string.clear_search), tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -353,7 +364,7 @@ fun EmojiSearchResults(controller: KeyboardController) {
     Box(Modifier.fillMaxWidth().height(EMOJI_RESULTS_HEIGHT), contentAlignment = Alignment.CenterStart) {
         if (results.isEmpty()) {
             Text(
-                if (query.isBlank()) "Type to search emoji" else "No emoji found",
+                if (query.isBlank()) tr(R.string.type_to_search) else tr(R.string.no_emoji),
                 color = kc.stripText.copy(alpha = 0.6f), fontSize = 14.sp, modifier = Modifier.padding(start = 16.dp),
             )
         } else {
@@ -400,9 +411,9 @@ fun ClipboardPanel(controller: KeyboardController) {
     }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Clipboard", color = kc.stripText, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+            Text(tr(R.string.clipboard), color = kc.stripText, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             Spacer(Modifier.weight(1f))
-            if (items.any { !it.pinned }) TextButton(onClick = { ClipboardStore.clearUnpinned() }) { Text("Clear") }
+            if (items.any { !it.pinned }) TextButton(onClick = { ClipboardStore.clearUnpinned() }) { Text(tr(R.string.clear)) }
             Switch(checked = Prefs.clipboardHistory.value, onCheckedChange = { Prefs.clipboardHistory.value = it }, modifier = Modifier.padding(start = 4.dp))
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -411,7 +422,7 @@ fun ClipboardPanel(controller: KeyboardController) {
                     Box(Modifier.size(56.dp).clip(MaterialShapes.Clover4Leaf.toShape()).background(cs.secondaryContainer))
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        if (Prefs.clipboardHistory.value) "Copied text and images will appear here" else "Clipboard history is off",
+                        if (Prefs.clipboardHistory.value) tr(R.string.clip_empty) else tr(R.string.clip_off),
                         color = kc.stripText.copy(alpha = 0.7f),
                     )
                 }
@@ -440,10 +451,10 @@ fun ClipboardPanel(controller: KeyboardController) {
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                 IconButton(onClick = { ClipboardStore.togglePin(item) }, modifier = Modifier.size(34.dp)) {
-                                    Icon(if (item.pinned) Sym.PushPin else Sym.PushPinOutline, "Pin", modifier = Modifier.size(18.dp), tint = cs.onSurfaceVariant)
+                                    Icon(if (item.pinned) Sym.PushPin else Sym.PushPinOutline, tr(R.string.pin), modifier = Modifier.size(18.dp), tint = cs.onSurfaceVariant)
                                 }
                                 IconButton(onClick = { ClipboardStore.remove(item) }, modifier = Modifier.size(34.dp)) {
-                                    Icon(Sym.Close, "Delete", modifier = Modifier.size(18.dp), tint = cs.onSurfaceVariant)
+                                    Icon(Sym.Close, tr(R.string.delete), modifier = Modifier.size(18.dp), tint = cs.onSurfaceVariant)
                                 }
                             }
                         }
@@ -457,12 +468,12 @@ fun ClipboardPanel(controller: KeyboardController) {
                             ) {
                                 Icon(Sym.Mood, null, tint = cs.onSecondaryContainer, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Allow photo access to paste recent screenshots", color = cs.onSecondaryContainer, fontSize = 13.sp)
+                                Text(tr(R.string.allow_photos_recent), color = cs.onSecondaryContainer, fontSize = 13.sp)
                             }
                         }
                     } else if (images.isNotEmpty()) {
                         item(span = androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan.FullLine) {
-                            Text("Recent photos & screenshots", color = cs.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
+                            Text(tr(R.string.recent_photos), color = cs.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
                         }
                         items(images, key = { "media:" + it.uri }) { im ->
                             MediaThumb(
@@ -491,7 +502,7 @@ fun MediaThumb(uri: android.net.Uri, modifier: Modifier) {
         }
     }
     val b = bmp
-    if (b != null) androidx.compose.foundation.Image(b, "Photo", modifier, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+    if (b != null) androidx.compose.foundation.Image(b, tr(R.string.photo), modifier, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
     else Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant))
 }
 
@@ -512,7 +523,7 @@ fun ClipThumb(path: String, modifier: Modifier) {
     }
     val b = bmp
     if (b != null) {
-        androidx.compose.foundation.Image(b, "Clipboard image", modifier, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        androidx.compose.foundation.Image(b, tr(R.string.clip_image), modifier, contentScale = androidx.compose.ui.layout.ContentScale.Crop)
     } else {
         Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant))
     }
@@ -533,25 +544,25 @@ fun AiPanel(controller: KeyboardController) {
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("AI writing tools", color = kc.stripText, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text(tr(R.string.ai_tools), color = kc.stripText, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 Text(
                     when (state) {
-                        AiState.NO_MODEL -> if (AiEngine.supported) "No model installed" else "Needs a 64-bit device"
-                        AiState.DOWNLOADING -> "Downloading model… ${(AiEngine.progress.floatValue * 100).toInt()}%"
-                        AiState.IMPORTING -> "Importing model…"
-                        AiState.LOADING -> "Loading ${AiEngine.modelDisplayName()}…"
+                        AiState.NO_MODEL -> if (AiEngine.supported) tr(R.string.no_model_installed) else tr(R.string.needs_64)
+                        AiState.DOWNLOADING -> tr(R.string.downloading_model, (AiEngine.progress.floatValue * 100).toInt())
+                        AiState.IMPORTING -> tr(R.string.importing_model)
+                        AiState.LOADING -> tr(R.string.loading_name, AiEngine.modelDisplayName())
                         AiState.ERROR -> AiEngine.message.value
-                        else -> "${AiEngine.modelDisplayName()} · on-device"
+                        else -> tr(R.string.on_device, AiEngine.modelDisplayName())
                     },
                     color = kc.stripText.copy(alpha = 0.65f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            IconButton(onClick = { controller.openSettings() }) { Icon(Sym.Settings, "AI settings", tint = cs.onSurfaceVariant) }
+            IconButton(onClick = { controller.openSettings() }) { Icon(Sym.Settings, tr(R.string.ai_settings), tint = cs.onSurfaceVariant) }
         }
         Spacer(Modifier.height(6.dp))
         // scope selector (expressive connected toggle buttons)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-            listOf("Current sentence", "Whole text").forEachIndexed { i, label ->
+            listOf(tr(R.string.current_sentence), tr(R.string.whole_text)).forEachIndexed { i, label ->
                 ToggleButton(
                     checked = Prefs.aiScope.value == i,
                     onCheckedChange = { Prefs.aiScope.value = i },
@@ -579,20 +590,18 @@ fun AiPanel(controller: KeyboardController) {
                 st.busy -> Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
                     LoadingIndicator(Modifier.size(40.dp))
                     Spacer(Modifier.width(10.dp))
-                    Text("Thinking on-device…", color = cs.onSurfaceVariant)
+                    Text(tr(R.string.thinking), color = cs.onSurfaceVariant)
                 }
                 st.result != null -> Column(Modifier.fillMaxSize()) {
                     Text(st.result, color = cs.onSurface, fontSize = 15.sp, modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { controller.applyAiPanel() }) { Text("Replace") }
-                        OutlinedButton(onClick = { controller.insertAiPanel() }) { Text("Insert") }
+                        Button(onClick = { controller.applyAiPanel() }) { Text(tr(R.string.replace)) }
+                        OutlinedButton(onClick = { controller.insertAiPanel() }) { Text(tr(R.string.insert)) }
                     }
                 }
                 st.error != null -> Text(st.error, color = cs.error, modifier = Modifier.align(Alignment.Center))
                 else -> Text(
-                    "Pick an action. It works on the selected text, otherwise on the " +
-                        (if (Prefs.aiScope.value == 0) "sentence before the cursor." else "whole text field.") +
-                        " Everything runs locally - nothing leaves your phone.",
+                    tr(if (Prefs.aiScope.value == 0) R.string.ai_pick_sentence else R.string.ai_pick_all),
                     color = cs.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.align(Alignment.Center),
                 )
             }

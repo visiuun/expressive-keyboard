@@ -1,5 +1,7 @@
 package com.vis.expressivekeyboard.ui
 
+import com.vis.expressivekeyboard.data.tr
+import com.vis.expressivekeyboard.R
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -68,9 +70,9 @@ fun VoicePanel(controller: KeyboardController) {
                 controller.voiceNeedsPermission && !VoiceEngine.hasPermission() -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Sym.Mic, null, tint = cs.primary, modifier = Modifier.size(36.dp))
                     Spacer(Modifier.height(8.dp))
-                    Text("Voice typing needs microphone access", color = kc.stripText)
+                    Text(tr(R.string.voice_needs_mic), color = kc.stripText)
                     Spacer(Modifier.height(10.dp))
-                    Button(onClick = { controller.requestMicPermission() }) { Text("Allow microphone") }
+                    Button(onClick = { controller.requestMicPermission() }) { Text(tr(R.string.allow_microphone)) }
                 }
                 model == null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.size(56.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(cs.secondaryContainer), contentAlignment = Alignment.Center) {
@@ -78,21 +80,21 @@ fun VoicePanel(controller: KeyboardController) {
                     }
                     Spacer(Modifier.height(10.dp))
                     if (st == VoiceState.DOWNLOADING) {
-                        Text("Downloading voice model… ${(VoiceEngine.progress.floatValue * 100).toInt()}%", color = kc.stripText)
+                        Text(tr(R.string.downloading_voice, (VoiceEngine.progress.floatValue * 100).toInt()), color = kc.stripText)
                     } else {
                         Text(
-                            "Download a voice model to type with your voice. It runs fully offline.",
+                            tr(R.string.voice_get_sub),
                             color = kc.stripText, textAlign = TextAlign.Center,
                         )
                         Spacer(Modifier.height(10.dp))
-                        Button(onClick = { controller.openSettingsTab(3) }) { Text("Get a voice model") }
+                        Button(onClick = { controller.openSettingsTab(3) }) { Text(tr(R.string.voice_get)) }
                     }
                 }
                 else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     val status = when {
-                        loading -> "Loading ${model.name}…"
-                        listening -> "Listening…"
-                        else -> "Tap to speak"
+                        loading -> tr(R.string.loading_name, model.name)
+                        listening -> tr(R.string.listening)
+                        else -> tr(R.string.tap_to_speak)
                     }
                     Text(
                         controller.voicePartialText.ifEmpty { status },
@@ -115,13 +117,13 @@ fun VoicePanel(controller: KeyboardController) {
                             LoadingIndicator(Modifier.size(56.dp), color = cs.onSecondaryContainer)
                         } else {
                             Icon(
-                                if (listening) Sym.Stop else Sym.Mic, if (listening) "Stop" else "Speak",
+                                if (listening) Sym.Stop else Sym.Mic, if (listening) tr(R.string.stop) else tr(R.string.speak),
                                 tint = if (listening) cs.onPrimary else cs.onSecondaryContainer, modifier = Modifier.size(34.dp),
                             )
                         }
                     }
                     Text(
-                        model.name + " · " + Dictionary.loadedCodes.value.joinToString(" · ") { it.uppercase() } + " · offline",
+                        model.name + " · " + Dictionary.loadedCodes.value.joinToString(" · ") { it.uppercase() } + " · " + tr(R.string.offline_word),
                         color = kc.stripText.copy(alpha = 0.5f), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp),
                     )
                 }
@@ -137,12 +139,12 @@ fun VoicePanel(controller: KeyboardController) {
                 contentAlignment = Alignment.Center,
             ) { Text("ABC", color = kc.funcText, fontWeight = FontWeight.Bold) }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
-                VoiceChip("Auto punctuation", Prefs.voiceAutoPunct.value) { Prefs.voiceAutoPunct.value = !Prefs.voiceAutoPunct.value }
+                VoiceChip(tr(R.string.chip_auto_punct), Prefs.voiceAutoPunct.value) { Prefs.voiceAutoPunct.value = !Prefs.voiceAutoPunct.value }
                 Spacer(Modifier.width(6.dp))
-                VoiceChip("Spoken , . ?", Prefs.voiceSpokenPunct.value) { Prefs.voiceSpokenPunct.value = !Prefs.voiceSpokenPunct.value }
+                VoiceChip(tr(R.string.chip_spoken), Prefs.voiceSpokenPunct.value) { Prefs.voiceSpokenPunct.value = !Prefs.voiceSpokenPunct.value }
             }
             RepeatKey(controller, Modifier.fillMaxHeight().width(72.dp).clip(RoundedCornerShape(20.dp)).background(kc.func)) {
-                Icon(Sym.Backspace, "Delete", tint = kc.funcText)
+                Icon(Sym.Backspace, tr(R.string.delete), tint = kc.funcText)
             }
         }
     }

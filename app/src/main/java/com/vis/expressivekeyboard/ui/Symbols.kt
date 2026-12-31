@@ -36,6 +36,7 @@ object Sym {
     val Download @Composable get() = ImageVector.vectorResource(R.drawable.sym_download)
     val DirectionsCar @Composable get() = ImageVector.vectorResource(R.drawable.sym_directions_car)
     val ChevronRight @Composable get() = ImageVector.vectorResource(R.drawable.sym_chevron_right)
+    val ArrowDown @Composable get() = ImageVector.vectorResource(R.drawable.sym_keyboard_arrow_down)
     val ChevronLeft @Composable get() = ImageVector.vectorResource(R.drawable.sym_chevron_left)
     val Schedule @Composable get() = ImageVector.vectorResource(R.drawable.sym_schedule)
     val Search @Composable get() = ImageVector.vectorResource(R.drawable.sym_search)

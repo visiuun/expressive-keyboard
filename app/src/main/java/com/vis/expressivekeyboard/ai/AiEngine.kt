@@ -1,5 +1,7 @@
 package com.vis.expressivekeyboard.ai
 
+import com.vis.expressivekeyboard.data.tr
+import com.vis.expressivekeyboard.R
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
@@ -33,43 +35,47 @@ import java.util.concurrent.Executors
 data class ModelInfo(
     val id: String,
     val name: String,
-    val description: String,
+    val descriptionRes: Int,
     val url: String,
     val sizeBytes: Long,
     val fileName: String,
-)
+) {
+    val description get() = tr(descriptionRes)
+}
 
 object ModelCatalog {
     private const val HF = "https://huggingface.co/litert-community"
     val models = listOf(
         ModelInfo(
-            "qwen3.5-0.8b", "Qwen3.5 0.8B", "Recommended · the smallest model that corrects reliably in all 6 languages",
+            "qwen3.5-0.8b", "Qwen3.5 0.8B", R.string.model_qwen,
             "$HF/Qwen3.5-0.8B/resolve/main/Qwen3.5-0.8B_int8.litertlm", 964_566_992, "Qwen3.5-0.8B_int8.litertlm",
         ),
         ModelInfo(
-            "lfm2.5-350m", "LFM2.5 350M", "Tiny & fast, but too small for reliable grammar fixes",
+            "lfm2.5-350m", "LFM2.5 350M", R.string.model_lfm,
             "$HF/LFM2.5-350M/resolve/main/LFM2.5-350M_int4.litertlm", 247_747_696, "LFM2.5-350M_int4.litertlm",
         ),
         ModelInfo(
-            "gemma4-e2b", "Gemma 4 E2B", "Best quality · 140 languages · needs 8 GB+ RAM",
+            "gemma4-e2b", "Gemma 4 E2B", R.string.model_gemma,
             "$HF/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm", 2_588_147_712, "gemma-4-E2B-it.litertlm",
         ),
     )
 }
 
-enum class AiTask(val label: String, val instruction: String) {
+enum class AiTask(private val labelRes: Int, val instruction: String) {
     FIX(
-        "Fix",
+        R.string.task_fix,
         "You are a proofreader. Correct spelling, grammar, punctuation, accents and capitalization of the user's message. " +
             "ALWAYS answer in the same language as the message - never translate. Keep the original meaning, wording, tone and slang; " +
             "change as little as possible. If the message is already correct, repeat it unchanged. " +
             "Reply with ONLY the corrected message, no quotes, no explanations.",
     ),
-    FORMAL("Formal", "Rewrite the user's message in a polite, professional tone, in the same language as the message (never translate). Reply with ONLY the rewritten message."),
-    FRIENDLY("Friendly", "Rewrite the user's message in a warm, casual, friendly tone, in the same language as the message (never translate). Reply with ONLY the rewritten message."),
-    SHORTER("Shorter", "Rewrite the user's message to be shorter and more concise, keeping the meaning and the same language (never translate). Reply with ONLY the rewritten message."),
-    EXPAND("Elaborate", "Rewrite the user's message with a little more detail, keeping the meaning, tone and the same language (never translate). Reply with ONLY the rewritten message."),
-    EMOJIFY("Emojify", "Add a few fitting emojis to the user's message without changing its words. Reply with ONLY the resulting message."),
+    FORMAL(R.string.task_formal, "Rewrite the user's message in a polite, professional tone, in the same language as the message (never translate). Reply with ONLY the rewritten message."),
+    FRIENDLY(R.string.task_friendly, "Rewrite the user's message in a warm, casual, friendly tone, in the same language as the message (never translate). Reply with ONLY the rewritten message."),
+    SHORTER(R.string.task_shorter, "Rewrite the user's message to be shorter and more concise, keeping the meaning and the same language (never translate). Reply with ONLY the rewritten message."),
+    EXPAND(R.string.task_expand, "Rewrite the user's message with a little more detail, keeping the meaning, tone and the same language (never translate). Reply with ONLY the rewritten message."),
+    EMOJIFY(R.string.task_emojify, "Add a few fitting emojis to the user's message without changing its words. Reply with ONLY the resulting message.");
+
+    val label get() = tr(labelRes)
 }
 
 enum class AiState { NO_MODEL, DOWNLOADING, IMPORTING, IDLE, LOADING, READY, ERROR }
@@ -139,7 +145,7 @@ object AiEngine {
 
     fun modelDisplayName(): String {
         val p = Prefs.modelPath.value
-        if (!hasModel()) return "No model"
+        if (!hasModel()) return tr(R.string.ai_no_model_short)
         val f = File(p).name
         return ModelCatalog.models.firstOrNull { it.fileName == f }?.name ?: f.removeSuffix(".litertlm")
     }
@@ -150,7 +156,7 @@ object AiEngine {
         val dm = ctx.getSystemService(DownloadManager::class.java)
         File(modelsDir(), model.fileName + ".part").delete()
         val req = DownloadManager.Request(Uri.parse(model.url))
-            .setTitle("Expressive Keyboard AI model")
+            .setTitle(tr(R.string.dl_ai_title))
             .setDescription(model.name)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationInExternalFilesDir(ctx, "models", model.fileName + ".part")
@@ -195,7 +201,7 @@ object AiEngine {
                             Prefs.modelPath.value = dest.absolutePath
                             Prefs.modelId.value = model.id
                             message.value = "${model.name} ready"
-                        } else message.value = "Could not save the model file"
+                        } else message.value = tr(R.string.ai_save_failed)
                         Prefs.raw().edit().remove("download_id").apply()
                         state.value = AiState.NO_MODEL
                         refreshState()
@@ -204,7 +210,7 @@ object AiEngine {
                     DownloadManager.STATUS_FAILED, -1 -> {
                         Prefs.raw().edit().remove("download_id").apply()
                         state.value = AiState.ERROR
-                        message.value = if (status == -1) "Download cancelled" else "Download failed (code $reason)"
+                        message.value = if (status == -1) tr(R.string.dl_cancelled) else tr(R.string.dl_failed, reason)
                         delay(2500); state.value = AiState.NO_MODEL; refreshState()
                         return@launch
                     }
@@ -228,7 +234,7 @@ object AiEngine {
                             c.getColumnIndex(OpenableColumns.SIZE).takeIf { it >= 0 }?.let { size = c.getLong(it) }
                         }
                     }
-                    require(name.endsWith(".litertlm")) { "Please pick a .litertlm model file" }
+                    require(name.endsWith(".litertlm")) { tr(R.string.pick_litertlm) }
                     val dest = File(modelsDir(), name)
                     ctx.contentResolver.openInputStream(uri)!!.use { input ->
                         dest.outputStream().use { out ->
@@ -244,8 +250,8 @@ object AiEngine {
                 }
             }
             state.value = AiState.NO_MODEL
-            result.onSuccess { Prefs.modelPath.value = it.absolutePath; Prefs.modelId.value = "custom"; message.value = "Imported ${it.name}" }
-                .onFailure { message.value = "Import failed: ${it.message}" }
+            result.onSuccess { Prefs.modelPath.value = it.absolutePath; Prefs.modelId.value = "custom"; message.value = tr(R.string.imported_name, it.name) }
+                .onFailure { message.value = tr(R.string.import_failed, it.message ?: "") }
             refreshState()
         }
     }
@@ -285,7 +291,7 @@ object AiEngine {
         val path = Prefs.modelPath.value
         engine?.let { if (loadedPath == path) return it }
         closeLocked()
-        if (!hasModel()) throw IllegalStateException("No AI model installed")
+        if (!hasModel()) throw IllegalStateException(tr(R.string.ai_not_installed))
         scope.launch { state.value = AiState.LOADING }
         val gpu = Prefs.aiBackend.value == "gpu"
         val f = File(path)
@@ -393,7 +399,7 @@ object AiEngine {
         val result = runCatching { kotlinx.coroutines.withTimeoutOrNull(timeoutMs + loadingExtra) { job.await() } }
         result.exceptionOrNull()?.let { t ->
             Log.e(TAG, "inference failed", t)
-            message.value = "AI error: ${t.message ?: t.javaClass.simpleName}"
+            message.value = tr(R.string.ai_error, t.message ?: t.javaClass.simpleName)
             refreshState()
             return null
         }
@@ -403,7 +409,7 @@ object AiEngine {
             runCatching { activeConv?.cancelProcess() }
             val finished = kotlinx.coroutines.withTimeoutOrNull(3_000) { runCatching { job.await() }; true } == true
             if (!finished) abandonStuckEngine()
-            else message.value = "The AI took too long and was stopped."
+            else message.value = tr(R.string.ai_timeout)
             log("request timed out after ${timeoutMs + loadingExtra} ms (stopped on cancel: $finished)")
         }
         return v
@@ -421,8 +427,8 @@ object AiEngine {
         busy.set(false)
         val wasGpu = Prefs.aiBackend.value == "gpu"
         if (wasGpu) Prefs.aiBackend.value = "cpu"
-        message.value = if (wasGpu) "The GPU stopped responding, switched the AI to CPU. Try again."
-        else "The AI stopped responding and was reset. Try again."
+        message.value = if (wasGpu) tr(R.string.ai_gpu_stuck)
+        else tr(R.string.ai_stuck)
         state.value = AiState.ERROR
         scope.launch { delay(2500); refreshState() }
     }
@@ -482,11 +488,11 @@ object AiEngine {
         if (!input.contains('\n')) s = s.split("\n\n").first().trim()
         s = s.replace(Regex("^(Corrected( text| message)?|Rewritten( text| message)?|Output|Here is[^:]*|Testo corretto|Corretto)\\s*:\\s*", RegexOption.IGNORE_CASE), "")
         if (!input.startsWith("\"") && s.length > 2 && s.first() in "\"“«" && s.last() in "\"”»") s = s.substring(1, s.length - 1).trim()
-        if (s.isEmpty()) { message.value = "The model returned an empty answer"; return null }
+        if (s.isEmpty()) { message.value = tr(R.string.ai_empty); return null }
         if (task == AiTask.FIX) {
             val ratio = s.length.toFloat() / input.length.coerceAtLeast(1)
-            if (input.length > 12 && (ratio < 0.5f || ratio > 1.8f)) { message.value = "Rejected: the model rewrote too much"; return null }
-            if (overlap(input, s) < 0.5f) { message.value = "Rejected: the model changed the meaning"; return null }
+            if (input.length > 12 && (ratio < 0.5f || ratio > 1.8f)) { message.value = tr(R.string.ai_too_much); return null }
+            if (overlap(input, s) < 0.5f) { message.value = tr(R.string.ai_meaning); return null }
             // keep a chatty, punctuation-free style if the user wrote that way
             if (!input.endsWith(".") && s.endsWith(".") && !s.dropLast(1).contains(Regex("[.!?]")) && input.length < 60) s = s.dropLast(1)
             s = dictionaryPass(s, input)

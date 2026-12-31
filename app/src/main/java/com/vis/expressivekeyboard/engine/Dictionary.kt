@@ -192,6 +192,18 @@ object Dictionary {
         return if (score[best] > second * 1.25f + 1f) ms[best].code else null
     }
 
+    /** The active language whose words [text] uses most, even if it's only a hint (one word is enough). Null when no word is known. */
+    fun leaningLanguage(text: String): String? {
+        if (!ready) return null
+        val ms = models
+        val score = FloatArray(ms.size)
+        Regex("[\\p{L}']+").findAll(text).map { it.value.lowercase() }.toList().takeLast(6).forEach { w ->
+            for (i in ms.indices) score[i] += ms[i].exact(w)?.let { ms[i].logf[it] } ?: elisionSplit(ms[i], w)?.let { e -> ms[i].exact(e.second)?.let { ms[i].logf[it] } } ?: 0f
+        }
+        val best = score.indices.maxByOrNull { score[it] } ?: return null
+        return if (score[best] <= 0f || score.count { it == score[best] } > 1) null else ms[best].code
+    }
+
     /** Languages in which [word] is a known word (used for usage statistics). */
     fun languagesOf(word: String): List<String> {
         val l = word.lowercase()

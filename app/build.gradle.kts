@@ -13,8 +13,12 @@ android {
         applicationId = "com.vis.expressivekeyboard"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.4.0"
+        versionCode = 10
+        versionName = "1.5.0"
+        // the app language picker lists every translation: a values-xx folder is all it takes
+        val languages = listOf("en") + file("src/main/res").list().orEmpty()
+            .filter { it.startsWith("values-") && file("src/main/res/$it/strings.xml").exists() }.sorted().map { it.removePrefix("values-").replace("-r", "-") }
+        buildConfigField("String", "LANGUAGES", "\"${languages.joinToString(",")}\"")
         buildConfigField("String", "UPDATE_REPO", "\"visiuun/expressive-keyboard\"")
     }
 

@@ -1,5 +1,7 @@
 package com.vis.expressivekeyboard.voice
 
+import com.vis.expressivekeyboard.data.tr
+import com.vis.expressivekeyboard.R
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DownloadManager
@@ -42,11 +44,12 @@ data class VoiceFile(val url: String, val name: String, val size: Long)
 data class VoiceModel(
     val id: String,
     val name: String,
-    val description: String,
+    val descriptionRes: Int,
     val kind: Kind,
     val files: List<VoiceFile>,
 ) {
     enum class Kind { PARAKEET, WHISPER }
+    val description get() = tr(descriptionRes)
     val sizeBytes get() = files.sumOf { it.size }
 }
 
@@ -55,7 +58,7 @@ object VoiceCatalog {
     val models = listOf(
         VoiceModel(
             "parakeet-v3", "Parakeet TDT 0.6B v3",
-            "Best accuracy · 25 languages incl. English & Italian · punctuation built in",
+            R.string.model_parakeet,
             VoiceModel.Kind.PARAKEET,
             listOf(
                 VoiceFile("$HF/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/main/encoder.int8.onnx", "encoder.int8.onnx", 652_184_281),
@@ -66,7 +69,7 @@ object VoiceCatalog {
         ),
         VoiceModel(
             "whisper-base", "Whisper Base",
-            "Good accuracy · 99 languages · smaller download",
+            R.string.model_whisper_base,
             VoiceModel.Kind.WHISPER,
             listOf(
                 VoiceFile("$HF/sherpa-onnx-whisper-base/resolve/main/base-encoder.int8.onnx", "encoder.int8.onnx", 29_120_534),
@@ -76,7 +79,7 @@ object VoiceCatalog {
         ),
         VoiceModel(
             "whisper-tiny", "Whisper Tiny",
-            "Fastest & smallest · 99 languages · lower accuracy",
+            R.string.model_whisper_tiny,
             VoiceModel.Kind.WHISPER,
             listOf(
                 VoiceFile("$HF/sherpa-onnx-whisper-tiny/resolve/main/tiny-encoder.int8.onnx", "encoder.int8.onnx", 12_937_772),
@@ -154,7 +157,7 @@ object VoiceEngine {
             File(dir(m), f.name + ".part").delete()
             dm.enqueue(
                 DownloadManager.Request(Uri.parse(f.url))
-                    .setTitle("Expressive Keyboard voice model")
+                    .setTitle(tr(R.string.dl_voice_title))
                     .setDescription("${m.name} · ${f.name}")
                     .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                     .setDestinationInExternalFilesDir(ctx, "voice/${m.id}", f.name + ".part"),
@@ -198,7 +201,7 @@ object VoiceEngine {
                 progress.floatValue = ((done + already).toFloat() / m.sizeBytes).coerceIn(0f, 1f)
                 if (failed) {
                     Prefs.raw().edit().remove("voice_dl").apply()
-                    message.value = "Voice model download failed"
+                    message.value = tr(R.string.voice_dl_failed)
                     state.value = VoiceState.ERROR
                     delay(2000); state.value = VoiceState.NO_MODEL; refreshState()
                     return@launch
@@ -272,7 +275,7 @@ object VoiceEngine {
             }
         }
         val r = runCatching { OfflineRecognizer(null, OfflineRecognizerConfig(modelConfig = modelConfig)) }
-            .onFailure { main.post { message.value = "Couldn't load voice model: ${it.message}"; state.value = VoiceState.ERROR } }
+            .onFailure { main.post { message.value = tr(R.string.voice_load_failed, it.message ?: ""); state.value = VoiceState.ERROR } }
             .getOrNull() ?: return null
         recognizer = r
         recognizerId = m.id
@@ -364,11 +367,11 @@ object VoiceEngine {
         val rec = try {
             AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SR, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, SR * 2 * 4))
         } catch (e: Exception) {
-            main.post { message.value = "Microphone unavailable"; state.value = VoiceState.ERROR }
+            main.post { message.value = tr(R.string.mic_unavailable); state.value = VoiceState.ERROR }
             running.set(false); finishSession(); return
         }
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
-            main.post { message.value = "Microphone unavailable"; state.value = VoiceState.ERROR }
+            main.post { message.value = tr(R.string.mic_unavailable); state.value = VoiceState.ERROR }
             rec.release(); running.set(false); finishSession(); return
         }
         rec.startRecording()
